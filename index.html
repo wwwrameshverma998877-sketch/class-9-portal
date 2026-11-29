@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -114,7 +114,7 @@
       </form>
       <div class="login-extras">
         <div class="login-divider"><span>OR</span></div>
-        <p class="login-register-prompt">New Student? <span>Register Here</span></p>
+        <p class="login-register-prompt">New Student? <a href="https://docs.google.com/forms/d/e/1FAIpQLScx0BD2mWY5YFqrHxPNygim_kDfNT7bKMq20LDXlNt7cQq6Sg/viewform?usp=sharing&amp;ouid=112950589445112537411" target="_blank" rel="noopener noreferrer">Register Here</a></p>
         <p class="auto-login-status">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M10 1.5 17 4v5c0 4.2-2.8 7.4-7 9.5C5.8 16.4 3 13.2 3 9V4l7-2.5Z" fill="currentColor"/>
@@ -254,7 +254,7 @@
             <div class="section-icon warm" aria-hidden="true">&#128197;</div>
             <div>
               <h4>Exam countdown &amp; Important notice</h4>
-              <p>Publish or update the notice shown at the top of the Home tab.</p>
+              <p>Publish or update the notices shown at the top of the Home tab. Each published notice is kept as a separate card.</p>
             </div>
             <form id="portal-notice-form" class="portal-notice-form">
               <label for="portal-notice-input">Notice text</label>
@@ -263,10 +263,14 @@
               <input id="portal-notice-date" name="targetAt" type="datetime-local">
               <div class="portal-notice-actions">
                 <button id="save-portal-notice" class="button button-outline" type="submit">Publish notice</button>
-                <button id="clear-portal-notice" class="button button-dark" type="button">Clear notice</button>
+                <button id="clear-portal-notice" class="button button-dark" type="button">Clear all notices</button>
               </div>
               <p id="portal-notice-admin-message" class="form-message" role="status" aria-live="polite"></p>
             </form>
+            <div class="portal-notice-admin-list-wrap">
+              <p class="portal-notice-admin-list-title">Active notices</p>
+              <ul id="portal-notice-admin-list" class="portal-notice-admin-list"></ul>
+            </div>
           </div>
         </div>
       </section>
@@ -416,17 +420,14 @@
 
       <div class="dashboard-panel is-active" data-panel="home">
         <aside id="portal-notice-banner" class="portal-notice-banner" aria-labelledby="portal-notice-heading" hidden>
-          <div class="portal-notice-copy">
-            <p class="eyebrow">Important notice</p>
-            <h3 id="portal-notice-heading">Portal notice</h3>
-            <p id="portal-notice-text" class="portal-notice-text" aria-live="polite"></p>
-            <p id="portal-notice-target" class="portal-notice-target" hidden></p>
+          <div class="portal-notice-heading-row">
+            <div class="portal-notice-heading-copy">
+              <p class="eyebrow">Important notice</p>
+              <h3 id="portal-notice-heading">Portal notices</h3>
+            </div>
+            <span id="portal-notice-count-badge" class="portal-notice-count-badge" hidden></span>
           </div>
-          <div id="portal-notice-countdown" class="portal-notice-countdown" aria-label="Time remaining">
-            <span class="countdown-unit"><strong id="notice-countdown-days">0</strong><small>days</small></span>
-            <span class="countdown-unit"><strong id="notice-countdown-hours">00</strong><small>hours</small></span>
-            <span class="countdown-unit"><strong id="notice-countdown-minutes">00</strong><small>minutes</small></span>
-          </div>
+          <div id="portal-notice-list" class="portal-notice-list" aria-live="polite"></div>
         </aside>
         <section class="welcome-panel" aria-label="Public announcement">
           <div>

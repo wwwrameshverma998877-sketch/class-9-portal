@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://jscgedmfzdxpbtmokazf.supabase.co/rest/v1/";
+﻿const SUPABASE_URL = "https://jscgedmfzdxpbtmokazf.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzY2dlZG1memR4cGJ0bW9rYXpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTYwNjAsImV4cCI6MjEwNDc5MjA2MH0.bGFzIlqtQYfByOC9dGNEihIhX-jfX72g7tZ8-wZeTeg";
 const SUPABASE_PROJECT_URL = SUPABASE_URL.replace(/\/rest\/v1\/?$/, "");
 const supabaseClient = supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY);
@@ -48,6 +48,8 @@ const PROFILE_NOTES_VIEWED_KEY = "northstar.profileNotesViewed";
 const PROFILE_NOTIFICATIONS_KEY = "northstar.profileNotificationsEnabled";
 const NOTIFICATION_STATE_PREFIX = "northstar.notificationCenter.v1.";
 const NOTIFICATION_PROMPT_ANSWERED_SUFFIX = ".permissionPromptAnswered";
+const PORTAL_NOTICE_CACHE_KEY = "northstar.portalNoticeCache.v2";
+const PORTAL_NOTICE_PENDING_KEY = "northstar.portalNoticePending.v2";
 let profileDataRequestId = 0;
 let profileActivityLoaded = false;
 let profileRecentQuestions = [];
@@ -58,7 +60,7 @@ let notificationState = {
   lastCheckedAt: 0,
   items: [],
   knownPollIds: null,
-  noticeFingerprint: null
+  noticeFingerprints: []
 };
 
 function getFocusActivityMap() {
@@ -146,7 +148,7 @@ function updateUIState(loggedIn) {
   document.querySelectorAll(".reply-button, .reply-form input").forEach((control) => {
     control.disabled = !loggedIn;
     if (control.matches(".reply-button")) {
-      control.textContent = "➤";
+      control.textContent = "âž¤";
       control.setAttribute("aria-label", loggedIn ? "Send reply" : "Login to reply");
       control.title = loggedIn ? "Post a reply" : "Log in to participate.";
     } else {
@@ -384,7 +386,7 @@ function renderUser(session) {
   if (nameElement) nameElement.textContent = session.name;
   if (rollElement) rollElement.textContent = isAdmin
     ? "Portal administrator"
-    : `Roll no ${getRollNo(session)} · ${session.division || "Division not set"}`;
+    : `Roll no ${getRollNo(session)} Â· ${session.division || "Division not set"}`;
   if (welcomeElement) welcomeElement.textContent = session.name.split(" ")[0];
   if (avatarElement) avatarElement.textContent = session.name.charAt(0).toUpperCase();
   if (profileName) profileName.textContent = session.name || "Student";
@@ -569,7 +571,7 @@ function renderProfileActivity() {
   if (!profileActivityLoaded) {
     const loading = document.createElement("p");
     loading.className = "profile-dialog-muted";
-    loading.textContent = "Loading your activity…";
+    loading.textContent = "Loading your activityâ€¦";
     content.appendChild(loading);
     return;
   }
@@ -642,7 +644,7 @@ function createEmptyNotificationState() {
     lastCheckedAt: 0,
     items: [],
     knownPollIds: null,
-    noticeFingerprint: null
+    noticeFingerprints: []
   };
 }
 
@@ -675,7 +677,9 @@ function readNotificationState(key) {
       lastCheckedAt: Number.isFinite(saved.lastCheckedAt) ? saved.lastCheckedAt : 0,
       items,
       knownPollIds: Array.isArray(saved.knownPollIds) ? saved.knownPollIds.map(String) : null,
-      noticeFingerprint: typeof saved.noticeFingerprint === "string" ? saved.noticeFingerprint : null
+      noticeFingerprints: Array.isArray(saved.noticeFingerprints)
+        ? saved.noticeFingerprints.filter((item) => typeof item === "string")
+        : (typeof saved.noticeFingerprint === "string" && saved.noticeFingerprint ? [saved.noticeFingerprint] : [])
     };
   } catch (error) {
     console.error("Unable to read saved notifications.", error);
@@ -742,26 +746,32 @@ function observeNewPolls(polls) {
   persistNotificationState();
 }
 
-function observePortalNotice(notice) {
+function observePortalNotices(notices) {
   if (!notificationStateKey) return;
-  const fingerprint = notice?.is_active && notice.notice_text
-    ? JSON.stringify([notice.notice_text, notice.target_at || ""])
-    : "";
-  if (notificationState.noticeFingerprint === null) {
-    notificationState.noticeFingerprint = fingerprint;
+  const list = Array.isArray(notices) ? notices : [];
+  const fingerprints = list
+    .filter((notice) => notice?.is_active && notice.notice_text)
+    .map((notice) => JSON.stringify([notice.notice_id || "", notice.notice_text, notice.target_at || ""]));
+  const known = Array.isArray(notificationState.noticeFingerprints) ? notificationState.noticeFingerprints : [];
+  if (!known.length) {
+    notificationState.noticeFingerprints = fingerprints;
     persistNotificationState();
     return;
   }
-  if (fingerprint && fingerprint !== notificationState.noticeFingerprint) {
+  const knownSet = new Set(known);
+  list.forEach((notice) => {
+    if (!notice?.is_active || !notice.notice_text) return;
+    const fingerprint = JSON.stringify([notice.notice_id || "", notice.notice_text, notice.target_at || ""]);
+    if (knownSet.has(fingerprint)) return;
     addNotification({
-      key: `notice:${Date.now()}:${fingerprint}`,
+      key: `notice:${notice.notice_id || fingerprint}:${Date.now()}`,
       title: "New class announcement",
       message: notice.notice_text,
       panel: "home",
-      createdAt: Date.now()
+      createdAt: notice.created_at || Date.now()
     });
-  }
-  notificationState.noticeFingerprint = fingerprint;
+  });
+  notificationState.noticeFingerprints = fingerprints;
   persistNotificationState();
 }
 
@@ -1279,6 +1289,7 @@ async function showApp(session) {
   subscribeToAnswerChanges();
   subscribeToNoteChanges();
   subscribeToPollChanges();
+  await syncPendingPortalNotices();
   await loadPortalNotice(isAdmin);
   if (portalNoticeRefreshTimer) clearInterval(portalNoticeRefreshTimer);
   portalNoticeRefreshTimer = setInterval(() => {
@@ -1288,97 +1299,439 @@ async function showApp(session) {
   showNotificationPermissionPrompt(session);
 }
 
-function renderPortalNotice(notice) {
-  const banner = document.getElementById("portal-notice-banner");
-  const textElement = document.getElementById("portal-notice-text");
-  const targetElement = document.getElementById("portal-notice-target");
-  const countdown = document.getElementById("portal-notice-countdown");
-  if (!banner || !textElement || !targetElement || !countdown) return;
+function normalizePortalNotice(rawNotice) {
+  if (!rawNotice || typeof rawNotice !== "object") return null;
+  const text = typeof rawNotice.notice_text === "string" ? rawNotice.notice_text.trim() : "";
+  if (!text) return null;
+  return {
+    notice_id: rawNotice.notice_id ? String(rawNotice.notice_id) : null,
+    notice_text: text,
+    target_at: typeof rawNotice.target_at === "string" ? rawNotice.target_at : null,
+    is_active: rawNotice.is_active !== false,
+    created_at: typeof rawNotice.created_at === "string" ? rawNotice.created_at : null,
+    updated_at: typeof rawNotice.updated_at === "string" ? rawNotice.updated_at : null
+  };
+}
 
-  if (!notice?.is_active || !notice.notice_text) {
-    banner.hidden = true;
-    return;
-  }
+function sortPortalNotices(notices) {
+  return [...notices].sort((left, right) => {
+    const leftStamp = Date.parse(left.created_at || left.updated_at || "") || 0;
+    const rightStamp = Date.parse(right.created_at || right.updated_at || "") || 0;
+    return rightStamp - leftStamp;
+  });
+}
 
-  textElement.textContent = notice.notice_text;
-  banner.hidden = false;
-  const targetAt = notice.target_at ? new Date(notice.target_at) : null;
-  if (!targetAt || Number.isNaN(targetAt.getTime())) {
-    targetElement.hidden = true;
-    countdown.hidden = true;
-    return;
-  }
+function getActivePortalNotices(notices) {
+  return sortPortalNotices((Array.isArray(notices) ? notices : []).filter((notice) => notice?.is_active && notice.notice_text));
+}
 
-  targetElement.hidden = false;
-  targetElement.textContent = `Target: ${targetAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+function portalNoticeCountdownStatus(targetAt) {
+  if (!targetAt || Number.isNaN(targetAt.getTime())) return { state: "none" };
   const remaining = targetAt.getTime() - Date.now();
-  if (remaining <= 0) {
-    targetElement.textContent += " · Target time has passed";
-    countdown.hidden = true;
+  if (remaining <= 0) return { state: "expired" };
+  const totalMinutes = Math.floor(remaining / 60000);
+  return {
+    state: "running",
+    days: String(Math.floor(totalMinutes / 1440)),
+    hours: String(Math.floor((totalMinutes % 1440) / 60)).padStart(2, "0"),
+    minutes: String(totalMinutes % 60).padStart(2, "0")
+  };
+}
+
+function updatePortalNoticeCountdowns() {
+  document.querySelectorAll("[data-notice-countdown]").forEach((countdown) => {
+    const targetIso = countdown.dataset.countdownTarget || "";
+    const targetAt = targetIso ? new Date(targetIso) : null;
+    const status = portalNoticeCountdownStatus(targetAt);
+    const statusElement = countdown.querySelector(".notice-countdown-status");
+    const units = countdown.querySelector(".notice-countdown-units");
+    if (status.state !== "running") {
+      if (units) units.hidden = true;
+      if (statusElement) {
+        statusElement.hidden = false;
+        statusElement.textContent = status.state === "expired" ? "Completed" : "";
+      }
+      return;
+    }
+    if (statusElement) statusElement.hidden = true;
+    if (units) units.hidden = false;
+    const days = countdown.querySelector("[data-countdown-days]");
+    const hours = countdown.querySelector("[data-countdown-hours]");
+    const minutes = countdown.querySelector("[data-countdown-minutes]");
+    if (days) days.textContent = status.days;
+    if (hours) hours.textContent = status.hours;
+    if (minutes) minutes.textContent = status.minutes;
+  });
+}
+
+function renderPortalNotices(notices) {
+  const banner = document.getElementById("portal-notice-banner");
+  const list = document.getElementById("portal-notice-list");
+  const badge = document.getElementById("portal-notice-count-badge");
+  if (!banner || !list) return;
+
+  const active = getActivePortalNotices(notices);
+  if (!active.length) {
+    banner.hidden = true;
+    list.replaceChildren();
+    if (badge) badge.hidden = true;
     return;
   }
 
-  countdown.hidden = false;
-  const totalMinutes = Math.floor(remaining / 60000);
-  document.getElementById("notice-countdown-days").textContent = String(Math.floor(totalMinutes / 1440));
-  document.getElementById("notice-countdown-hours").textContent = String(Math.floor((totalMinutes % 1440) / 60)).padStart(2, "0");
-  document.getElementById("notice-countdown-minutes").textContent = String(totalMinutes % 60).padStart(2, "0");
+  banner.hidden = false;
+  if (badge) {
+    badge.hidden = active.length < 2;
+    badge.textContent = `${active.length} active`;
+  }
+
+  const fragment = document.createDocumentFragment();
+  active.forEach((notice) => {
+    const card = document.createElement("article");
+    card.className = "portal-notice-card";
+
+    const copy = document.createElement("div");
+    copy.className = "portal-notice-copy";
+
+    const text = document.createElement("p");
+    text.className = "portal-notice-text";
+    text.textContent = notice.notice_text;
+    copy.append(text);
+
+    const targetAt = notice.target_at ? new Date(notice.target_at) : null;
+    if (targetAt && !Number.isNaN(targetAt.getTime())) {
+      const target = document.createElement("p");
+      target.className = "portal-notice-target";
+      target.textContent = `Target: ${targetAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+      copy.append(target);
+    }
+
+    const countdown = document.createElement("div");
+    countdown.className = "portal-notice-countdown";
+    countdown.dataset.noticeCountdown = "true";
+    countdown.dataset.countdownTarget = targetAt && !Number.isNaN(targetAt.getTime()) ? targetAt.toISOString() : "";
+    countdown.setAttribute("aria-label", "Time remaining");
+
+    const units = document.createElement("span");
+    units.className = "notice-countdown-units";
+    [["days", "days"], ["hours", "hours"], ["minutes", "minutes"]].forEach(([key, label]) => {
+      const unit = document.createElement("span");
+      unit.className = "countdown-unit";
+      const strong = document.createElement("strong");
+      if (key === "days") strong.dataset.countdownDays = "true";
+      if (key === "hours") strong.dataset.countdownHours = "true";
+      if (key === "minutes") strong.dataset.countdownMinutes = "true";
+      strong.textContent = "0";
+      const small = document.createElement("small");
+      small.textContent = label;
+      unit.append(strong, small);
+      units.append(unit);
+    });
+    countdown.append(units);
+
+    const statusElement = document.createElement("span");
+    statusElement.className = "notice-countdown-status";
+    statusElement.hidden = true;
+    countdown.append(statusElement);
+
+    card.append(copy, countdown);
+    fragment.append(card);
+  });
+
+  list.replaceChildren(fragment);
+  updatePortalNoticeCountdowns();
+}
+
+function readPortalNoticeCache() {
+  try {
+    const raw = localStorage.getItem(PORTAL_NOTICE_CACHE_KEY);
+    if (!raw) return [];
+    const cached = JSON.parse(raw);
+    if (!Array.isArray(cached)) {
+      console.error("Saved portal notice cache has an invalid format.");
+      return [];
+    }
+    return cached.map(normalizePortalNotice).filter(Boolean);
+  } catch (error) {
+    console.error("Unable to read the saved portal notices.", error);
+    return [];
+  }
+}
+
+function writePortalNoticeCache(notices) {
+  const cacheable = (Array.isArray(notices) ? notices : [])
+    .map(normalizePortalNotice)
+    .filter(Boolean)
+    .map((notice) => ({
+      notice_id: notice.notice_id,
+      notice_text: notice.notice_text,
+      target_at: notice.target_at,
+      is_active: notice.is_active,
+      created_at: notice.created_at,
+      updated_at: notice.updated_at || new Date().toISOString()
+    }));
+  try {
+    localStorage.setItem(PORTAL_NOTICE_CACHE_KEY, JSON.stringify(cacheable));
+  } catch (error) {
+    console.error("Unable to cache the portal notices locally.", error);
+  }
+}
+
+function readPendingPortalNotices() {
+  try {
+    const raw = localStorage.getItem(PORTAL_NOTICE_PENDING_KEY);
+    if (!raw) return [];
+    const pending = JSON.parse(raw);
+    if (!Array.isArray(pending)) {
+      console.error("Pending portal notices have an invalid format.");
+      return [];
+    }
+    return pending
+      .filter((item) => item && typeof item.isActive === "boolean")
+      .map((item) => ({
+        noticeId: typeof item.noticeId === "string" && item.noticeId ? item.noticeId : null,
+        isActive: item.isActive,
+        noticeText: typeof item.noticeText === "string" ? item.noticeText : null,
+        targetAt: typeof item.targetAt === "string" ? item.targetAt : null
+      }));
+  } catch (error) {
+    console.error("Unable to read the pending portal notices.", error);
+    return [];
+  }
+}
+
+function queuePortalNoticeMutation(mutation) {
+  const pending = readPendingPortalNotices().filter((item) => item.noticeId !== mutation.noticeId);
+  pending.push(mutation);
+  try {
+    localStorage.setItem(PORTAL_NOTICE_PENDING_KEY, JSON.stringify(pending));
+  } catch (error) {
+    console.error("Unable to queue the portal notice for synchronization.", error);
+    throw new Error("The notice could not be saved locally for synchronization.");
+  }
+}
+
+function clearPendingPortalNotice(noticeId = null) {
+  try {
+    if (!noticeId) {
+      localStorage.removeItem(PORTAL_NOTICE_PENDING_KEY);
+      return;
+    }
+    const remaining = readPendingPortalNotices().filter((item) => item.noticeId !== noticeId);
+    if (remaining.length) localStorage.setItem(PORTAL_NOTICE_PENDING_KEY, JSON.stringify(remaining));
+    else localStorage.removeItem(PORTAL_NOTICE_PENDING_KEY);
+  } catch (error) {
+    console.error("Unable to clear the synchronized portal notice.", error);
+  }
+}
+
+function isPortalNoticeNetworkError(error) {
+  if (navigator.onLine === false || error instanceof TypeError) return true;
+  return /failed to fetch|network|offline|connection|timed? ?out|load failed/i.test(String(error?.message || ""));
+}
+
+function renderAdminPortalNoticeList(notices) {
+  const list = document.getElementById("portal-notice-admin-list");
+  if (!list) return;
+  const sorted = sortPortalNotices((Array.isArray(notices) ? notices : []).map(normalizePortalNotice).filter(Boolean));
+  if (!sorted.length) {
+    list.replaceChildren();
+    const empty = document.createElement("li");
+    empty.className = "portal-notice-admin-empty";
+    empty.textContent = "No notices published yet.";
+    list.append(empty);
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  sorted.forEach((notice) => {
+    const item = document.createElement("li");
+    item.className = "portal-notice-admin-item";
+
+    const copy = document.createElement("div");
+    copy.className = "portal-notice-admin-copy";
+    const text = document.createElement("p");
+    text.className = "portal-notice-admin-text";
+    text.textContent = notice.notice_text;
+    copy.append(text);
+    if (notice.target_at) {
+      const targetAt = new Date(notice.target_at);
+      if (!Number.isNaN(targetAt.getTime())) {
+        const meta = document.createElement("p");
+        meta.className = "portal-notice-admin-meta";
+        meta.textContent = `Target: ${targetAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+        copy.append(meta);
+      }
+    }
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-dark portal-notice-admin-remove";
+    remove.dataset.noticeRemove = notice.notice_id || "";
+    remove.setAttribute("aria-label", `Delete notice: ${notice.notice_text.slice(0, 40)}`);
+    remove.innerHTML = '<span aria-hidden="true">🗑️</span>';
+
+    item.append(copy, remove);
+    fragment.append(item);
+  });
+  list.replaceChildren(fragment);
 }
 
 async function loadPortalNotice(populateAdminForm = false) {
-  const banner = document.getElementById("portal-notice-banner");
-  const { data: notice, error } = await supabaseClient
+  const { data: notices, error } = await supabaseClient
     .from("PortalNotices")
-    .select("notice_text, target_at, is_active")
-    .eq("notice_id", 1)
-    .eq("is_active", true)
-    .maybeSingle();
+    .select("notice_id, notice_text, target_at, is_active, created_at, updated_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error && /created_at/i.test(String(error.message || ""))) {
+    const fallback = await supabaseClient
+      .from("PortalNotices")
+      .select("notice_id, notice_text, target_at, is_active, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(50);
+    if (!fallback.error) {
+      const normalizedFallback = (Array.isArray(fallback.data) ? fallback.data : [])
+        .map((notice) => normalizePortalNotice({ ...notice, created_at: notice.updated_at || null }))
+        .filter(Boolean);
+      writePortalNoticeCache(normalizedFallback);
+      clearPendingPortalNotice();
+      observePortalNotices(getActivePortalNotices(normalizedFallback));
+      renderPortalNotices(normalizedFallback);
+      if (populateAdminForm && isAdmin) {
+        renderAdminPortalNoticeList(normalizedFallback);
+        document.getElementById("portal-notice-input").value = "";
+        document.getElementById("portal-notice-date").value = "";
+        showMessage(document.getElementById("portal-notice-admin-message"), "");
+      }
+      return;
+    }
+  }
 
   if (error) {
-    console.error("Unable to load the portal notice.", error);
-    if (populateAdminForm && isAdmin) {
-      showMessage(document.getElementById("portal-notice-admin-message"), error.message || "Unable to load the current notice.", true);
+    console.error("Unable to load the portal notices.", error);
+    if (isPortalNoticeNetworkError(error)) {
+      const cached = readPortalNoticeCache();
+      renderPortalNotices(cached);
+      if (populateAdminForm && isAdmin) {
+        renderAdminPortalNoticeList(cached);
+        document.getElementById("portal-notice-input").value = "";
+        document.getElementById("portal-notice-date").value = "";
+        showMessage(document.getElementById("portal-notice-admin-message"), cached.length
+          ? "Offline: showing the last saved notices."
+          : "Offline: no saved notice is available on this device.");
+      }
+      observePortalNotices(getActivePortalNotices(cached));
+      return;
     }
-    if (banner && banner.hidden) {
-      banner.hidden = false;
-      document.getElementById("portal-notice-text").textContent = "The current notice could not be loaded. Please try again later.";
-      document.getElementById("portal-notice-target").hidden = true;
-      document.getElementById("portal-notice-countdown").hidden = true;
+    if (populateAdminForm && isAdmin) {
+      showMessage(document.getElementById("portal-notice-admin-message"), error.message || "Unable to load the current notices.", true);
     }
     return;
   }
 
-  observePortalNotice(notice);
-  renderPortalNotice(notice);
+  const normalized = (Array.isArray(notices) ? notices : []).map(normalizePortalNotice).filter(Boolean);
+  writePortalNoticeCache(normalized);
+  clearPendingPortalNotice();
+  observePortalNotices(getActivePortalNotices(normalized));
+  renderPortalNotices(normalized);
   if (populateAdminForm && isAdmin) {
-    document.getElementById("portal-notice-input").value = notice?.notice_text || "";
-    if (notice?.target_at) {
-      const localTarget = new Date(notice.target_at);
-      localTarget.setMinutes(localTarget.getMinutes() - localTarget.getTimezoneOffset());
-      document.getElementById("portal-notice-date").value = localTarget.toISOString().slice(0, 16);
-    } else {
-      document.getElementById("portal-notice-date").value = "";
-    }
+    renderAdminPortalNoticeList(normalized);
+    document.getElementById("portal-notice-input").value = "";
+    document.getElementById("portal-notice-date").value = "";
     showMessage(document.getElementById("portal-notice-admin-message"), "");
   }
 }
 
-async function persistPortalNotice({ isActive, noticeText = null, targetAt = null }) {
+async function persistPortalNotice({ noticeId = null, isActive, noticeText = null, targetAt = null }) {
   if (!isAdmin || String(activeSession?.role || "").toLowerCase() !== "admin" || !activeSession) {
     throw new Error("Only an administrator can manage portal notices.");
   }
 
-  const { error } = await supabaseClient.rpc("set_portal_notice", {
-    p_division: activeSession.division,
-    p_roll_number: String(activeSession.rollNo || activeSession.roll_number),
-    p_access_code: String(activeSession.accessCode || activeSession.access_code),
-    p_notice_text: noticeText,
-    p_target_at: targetAt,
-    p_is_active: isActive
-  });
-  if (error) throw error;
+  const mutation = { noticeId, isActive, noticeText, targetAt };
+  const applyLocally = () => {
+    const cached = readPortalNoticeCache().filter((notice) => notice.notice_id !== noticeId);
+    if (isActive && noticeText) {
+      cached.push({
+        notice_id: noticeId || `local-${Date.now()}`,
+        notice_text: noticeText,
+        target_at: targetAt,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      });
+    }
+    writePortalNoticeCache(cached);
+    renderPortalNotices(cached);
+    if (isAdmin) renderAdminPortalNoticeList(cached);
+  };
+
+  if (navigator.onLine === false) {
+    queuePortalNoticeMutation(mutation);
+    applyLocally();
+    return { pendingSync: true };
+  }
+
+  try {
+    const { error } = await supabaseClient.rpc("set_portal_notice", {
+      p_division: activeSession.division,
+      p_roll_number: String(activeSession.rollNo || activeSession.roll_number),
+      p_access_code: String(activeSession.accessCode || activeSession.access_code),
+      p_notice_text: noticeText,
+      p_target_at: targetAt,
+      p_is_active: isActive,
+      p_notice_id: noticeId
+    });
+    if (error) throw error;
+  } catch (error) {
+    if (!isPortalNoticeNetworkError(error)) throw error;
+    queuePortalNoticeMutation(mutation);
+    applyLocally();
+    return { pendingSync: true };
+  }
+
+  clearPendingPortalNotice(noticeId);
+  await loadPortalNotice(isAdmin);
+  return { pendingSync: false };
 }
 
+async function syncPendingPortalNotices() {
+  if (navigator.onLine === false || !isAdmin || String(activeSession?.role || "").toLowerCase() !== "admin" || !activeSession) return false;
+  const pending = readPendingPortalNotices();
+  if (!pending.length) return false;
+  let synchronizedAny = false;
+  for (const mutation of pending) {
+    try {
+      const { error } = await supabaseClient.rpc("set_portal_notice", {
+        p_division: activeSession.division,
+        p_roll_number: String(activeSession.rollNo || activeSession.roll_number),
+        p_access_code: String(activeSession.accessCode || activeSession.access_code),
+        p_notice_text: mutation.noticeText,
+        p_target_at: mutation.targetAt,
+        p_is_active: mutation.isActive,
+        p_notice_id: mutation.noticeId
+      });
+      if (error) throw error;
+      clearPendingPortalNotice(mutation.noticeId);
+      synchronizedAny = true;
+    } catch (error) {
+      if (!isPortalNoticeNetworkError(error)) {
+        console.error("Unable to synchronize the pending portal notice.", error);
+        return synchronizedAny;
+      }
+      console.warn("The pending portal notice remains queued until the connection is restored.", error);
+      return synchronizedAny;
+    }
+  }
+  return synchronizedAny;
+}
+
+function initializePortalNoticeSync() {
+  window.addEventListener("online", async () => {
+    if (!activeSession || !isAdmin) return;
+    const synchronized = await syncPendingPortalNotices();
+    await loadPortalNotice(synchronized);
+  });
+  setInterval(updatePortalNoticeCountdowns, 30000);
+}
 function readPersistedSession() {
   for (const key of ["northstar_session", "classPortal.activeSession"]) {
     const savedSession = localStorage.getItem(key);
@@ -1579,8 +1932,8 @@ async function fetchAnswersForQuestion(questionId) {
     }
     if (answerCount) {
       answerCount.textContent = answers.length
-        ? `💬 ${answers.length}`
-        : "💬 0";
+        ? `ðŸ’¬ ${answers.length}`
+        : "ðŸ’¬ 0";
     }
   });
   applyQuestionFilters();
@@ -1642,7 +1995,7 @@ function renderReplySection(body, question) {
   repliesHeading.textContent = "Replies";
   const loadingMessage = document.createElement("p");
   loadingMessage.className = "answers-empty";
-  loadingMessage.textContent = "Loading replies…";
+  loadingMessage.textContent = "Loading repliesâ€¦";
   answersList.appendChild(loadingMessage);
   replyForm.className = "reply-form";
   replyInput.type = "text";
@@ -1652,7 +2005,7 @@ function renderReplySection(body, question) {
   replyInput.disabled = !isLoggedIn;
   replyButton.className = "reply-button reply-submit button button-outline";
   replyButton.type = "submit";
-  replyButton.textContent = "➤";
+  replyButton.textContent = "âž¤";
   replyButton.setAttribute("aria-label", isLoggedIn ? "Send reply" : "Login to reply");
   replyButton.disabled = !isLoggedIn;
   replyButton.title = isLoggedIn ? "Post a reply" : "Log in to participate.";
@@ -2233,7 +2586,7 @@ function renderQuestionCard(item, feedName) {
   time.textContent = formatTimestamp(item.created_at || item.timestamp);
   question.textContent = item.question_text || item.question || "";
   answers.className = "answer-count";
-  answers.textContent = "💬 …";
+  answers.textContent = "ðŸ’¬ â€¦";
   badge.className = "question-subject-badge";
   badge.textContent = subject;
   division.className = "question-division-badge";
@@ -2405,7 +2758,7 @@ if (passwordToggleButton && passwordInput) {
     passwordInput.type = isHidden ? "text" : "password";
     passwordToggleButton.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
     passwordToggleButton.setAttribute("aria-pressed", String(isHidden));
-    passwordToggleButton.innerHTML = isHidden ? '<span aria-hidden="true">🙈</span>' : '<span aria-hidden="true">👁</span>';
+    passwordToggleButton.innerHTML = isHidden ? '<span aria-hidden="true">ðŸ™ˆ</span>' : '<span aria-hidden="true">ðŸ‘</span>';
   });
 }
 
@@ -2443,7 +2796,7 @@ document.querySelectorAll(".accordion-toggle").forEach((toggleButton) => {
 
     const willExpand = !isExpanded;
     toggleButton.setAttribute("aria-expanded", String(willExpand));
-    toggleButton.querySelector(".accordion-plus").textContent = willExpand ? "−" : "+";
+    toggleButton.querySelector(".accordion-plus").textContent = willExpand ? "âˆ’" : "+";
     targetForm.classList.toggle("is-collapsed", !willExpand);
   });
 });
@@ -2849,18 +3202,44 @@ document.getElementById("portal-notice-form").addEventListener("submit", async (
 
   submitButton.disabled = true;
   try {
-    await persistPortalNotice({
+    const result = await persistPortalNotice({
       isActive: true,
       noticeText,
       targetAt: targetDate ? targetDate.toISOString() : null
     });
-    renderPortalNotice({ is_active: true, notice_text: noticeText, target_at: targetDate?.toISOString() || null });
-    showMessage(message, "Notice published.");
+    form.reset();
+    showMessage(message, result.pendingSync
+      ? "Notice saved on this device. It will sync to everyone when you reconnect."
+      : "Notice published.");
   } catch (error) {
     console.error("Unable to publish portal notice.", error);
     showMessage(message, error.message || "Unable to publish notice.", true);
   } finally {
     submitButton.disabled = false;
+  }
+});
+
+document.getElementById("portal-notice-admin-list").addEventListener("click", async (event) => {
+  const removeButton = event.target.closest("[data-notice-remove]");
+  if (!removeButton) return;
+  const message = document.getElementById("portal-notice-admin-message");
+  if (!isAdmin || String(activeSession?.role || "").toLowerCase() !== "admin") {
+    showMessage(message, "Only an administrator can manage portal notices.", true);
+    return;
+  }
+  if (!window.confirm("Delete this notice?")) return;
+
+  removeButton.disabled = true;
+  try {
+    const result = await persistPortalNotice({ noticeId: removeButton.dataset.noticeRemove || null, isActive: false });
+    showMessage(message, result.pendingSync
+      ? "Notice deleted on this device. The change will sync when you reconnect."
+      : "Notice deleted.");
+  } catch (error) {
+    console.error("Unable to remove portal notice.", error);
+    showMessage(message, error.message || "Unable to remove notice.", true);
+  } finally {
+    removeButton.disabled = false;
   }
 });
 
@@ -2871,17 +3250,33 @@ document.getElementById("clear-portal-notice").addEventListener("click", async (
     showMessage(message, "Only an administrator can manage portal notices.", true);
     return;
   }
-  if (!window.confirm("Clear the active portal notice?")) return;
+  if (!window.confirm("Clear all active portal notices?")) return;
 
   clearButton.disabled = true;
   try {
-    await persistPortalNotice({ isActive: false });
-    renderPortalNotice(null);
+    const activeNotices = getActivePortalNotices(readPortalNoticeCache());
+    const pending = readPendingPortalNotices();
+    const targets = new Set([
+      ...activeNotices.map((notice) => notice.notice_id).filter(Boolean),
+      ...pending.filter((item) => item.isActive).map((item) => item.noticeId).filter(Boolean)
+    ]);
+    let pendingSync = false;
+    for (const noticeId of targets) {
+      const result = await persistPortalNotice({ noticeId, isActive: false });
+      pendingSync = pendingSync || result.pendingSync;
+    }
+    if (!targets.size) {
+      writePortalNoticeCache([]);
+      renderPortalNotices([]);
+      renderAdminPortalNoticeList([]);
+    }
     document.getElementById("portal-notice-form").reset();
-    showMessage(message, "Active notice cleared.");
+    showMessage(message, pendingSync
+      ? "Notices cleared on this device. The change will sync when you reconnect."
+      : "Active notices cleared.");
   } catch (error) {
-    console.error("Unable to clear portal notice.", error);
-    showMessage(message, error.message || "Unable to clear notice.", true);
+    console.error("Unable to clear portal notices.", error);
+    showMessage(message, error.message || "Unable to clear notices.", true);
   } finally {
     clearButton.disabled = false;
   }
@@ -3009,6 +3404,7 @@ async function initializeApp() {
 initializePollCreator();
 
 document.addEventListener("DOMContentLoaded", () => {
+  initializePortalNoticeSync();
   initializeNotificationCenter();
   initializeNotificationPermissionPrompt();
   initializeProfileSettings();

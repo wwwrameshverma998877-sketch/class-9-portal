@@ -985,16 +985,52 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   position: sticky;
   top: 12px;
   z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  display: block;
   margin-bottom: 20px;
-  padding: 22px 24px;
+  padding: 18px 20px;
   border: 1px solid rgba(53, 199, 181, .28);
   border-radius: 20px;
   background: linear-gradient(120deg, #123238, #172b3d);
   box-shadow: 0 16px 38px rgba(0, 0, 0, .3);
+}
+.portal-notice-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.portal-notice-heading-copy .eyebrow { margin-bottom: 4px; color: #8be5d8; }
+.portal-notice-heading-copy h3 { margin: 0; font-size: 18px; }
+.portal-notice-count-badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid rgba(105, 226, 220, .35);
+  border-radius: 999px;
+  background: rgba(105, 226, 220, .12);
+  color: #8be5d8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.portal-notice-list {
+  display: grid;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.portal-notice-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(53, 199, 181, .2);
+  border-radius: 14px;
+  background: rgba(6, 20, 28, .42);
 }
 .portal-notice-copy { min-width: 0; }
 .portal-notice-copy .eyebrow { margin-bottom: 5px; color: #8be5d8; }
@@ -1002,6 +1038,17 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 .portal-notice-text { margin-bottom: 0; color: #e4edf4; overflow-wrap: anywhere; }
 .portal-notice-target { margin: 8px 0 0; color: #a9bdcb; font-size: 12px; }
 .portal-notice-countdown { display: flex; flex: 0 0 auto; gap: 8px; }
+.notice-countdown-units { display: flex; gap: 8px; }
+.notice-countdown-status {
+  align-self: center;
+  padding: 6px 12px;
+  border: 1px solid rgba(105, 226, 220, .3);
+  border-radius: 999px;
+  background: rgba(105, 226, 220, .12);
+  color: #8be5d8;
+  font-size: 12px;
+  font-weight: 700;
+}
 .countdown-unit {
   display: grid;
   min-width: 62px;
@@ -1018,19 +1065,54 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 .portal-notice-form textarea { min-height: 90px; padding: 12px 13px; resize: vertical; }
 .portal-notice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .portal-notice-actions .button { flex: 1 1 150px; }
+.portal-notice-admin-list-wrap { grid-column: 1 / -1; margin-top: 10px; }
+.portal-notice-admin-list-title {
+  margin: 0 0 6px;
+  color: #a9bdc7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.portal-notice-admin-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-notice-admin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(124, 169, 181, .22);
+  border-radius: 12px;
+  background: rgba(6, 20, 28, .4);
+}
+.portal-notice-admin-copy { min-width: 0; }
+.portal-notice-admin-text { margin: 0; color: #e4edf4; overflow-wrap: anywhere; }
+.portal-notice-admin-meta { margin: 4px 0 0; color: #a9bdcb; font-size: 11px; }
+.portal-notice-admin-empty { margin: 0; color: #9aafba; font-size: 12px; }
+.portal-notice-admin-remove { flex: 0 0 auto; min-width: 40px; padding: 8px 10px; }
 
 @media (max-width: 720px) {
   .portal-notice-banner {
     top: 8px;
+    margin-bottom: 16px;
+    padding: 16px;
+  }
+  .portal-notice-list { max-height: none; }
+  .portal-notice-card {
     align-items: stretch;
     flex-direction: column;
-    gap: 14px;
-    margin-bottom: 16px;
-    padding: 18px;
+    gap: 12px;
   }
   .portal-notice-countdown { justify-content: flex-start; }
   .countdown-unit { flex: 1; min-width: 0; }
   .notice-admin-action { grid-column: auto; }
+  .portal-notice-admin-item { align-items: flex-start; flex-direction: column; }
 }
 
 .answer-card.is-verified {
@@ -1368,7 +1450,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   font-weight: 600;
   text-align: center;
 }
-#login-modal .login-register-prompt span {
+#login-modal .login-register-prompt a {
   color: #69e2dc;
   text-decoration: underline;
   text-decoration-color: rgba(105, 226, 220, .55);
