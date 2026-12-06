@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="A focused study portal for Class 9 students.">
   <meta name="theme-color" content="#172a38">
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem("northstar.appearance") === "light" ? "light" : "dark";
+    } catch (error) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  </script>
   <meta name="google-site-verification" content="27JIRDgbX4p4CSuACsNmwbJta7bnZCVqrQe00frKjW0" />
   <title>Northstar | Class 9 Study Portal</title>
   <link rel="manifest" href="/manifest.json">
@@ -13,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -292,6 +299,10 @@
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20V12M10 20V5M16 20V9M22 20V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
           <span class="tab-label">Polls</span>
         </button>
+        <button class="dashboard-tab" type="button" data-panel="quizzes" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 7h7M9 11h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <span class="tab-label">Quizzes</span>
+        </button>
       </nav>
 
       <section id="profile-view" class="profile-settings-view" aria-labelledby="profile-view-title">
@@ -300,9 +311,9 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <h2 id="profile-view-title">My Profile</h2>
-          <span class="profile-view-settings-icon" aria-hidden="true">
+          <button id="profile-settings-button" class="profile-view-settings-icon" type="button" aria-label="Open quick account and device settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-2l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.7-1l.3-1.5h3.2l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-          </span>
+          </button>
         </header>
 
         <section class="profile-identity" aria-label="Student identity">
@@ -345,7 +356,11 @@
           <button id="profile-appearance-button" class="profile-menu-row profile-menu-action" type="button">
             <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5C9.6 18.2 8.4 15.4 8.4 12s1.2-6.2 3.6-8.5Z" stroke="currentColor" stroke-width="1.5"/></svg></span>
             <span class="profile-menu-label">Appearance</span>
-            <span class="profile-mode-indicator"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.4A8.6 8.6 0 0 1 8.6 4 8.7 8.7 0 1 0 20 15.4Z" fill="currentColor"/></svg>Dark Mode</span>
+            <span class="profile-mode-indicator">
+              <svg id="profile-mode-dark-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.4A8.6 8.6 0 0 1 8.6 4 8.7 8.7 0 1 0 20 15.4Z" fill="currentColor"/></svg>
+              <svg id="profile-mode-light-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span id="profile-mode-label">Dark Mode</span>
+            </span>
             <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button id="profile-about-button" class="profile-menu-row profile-menu-action" type="button">
@@ -374,7 +389,7 @@
             <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
           </header>
           <div id="profile-activity-content" class="profile-dialog-content" aria-live="polite">
-            <p class="profile-dialog-muted">Your recent questions, replies, and votes will appear here.</p>
+              <p class="profile-dialog-muted">Your recent questions, opened notes, and poll votes will appear here.</p>
           </div>
         </div>
       </dialog>
@@ -385,8 +400,30 @@
             <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
           </header>
           <div class="profile-dialog-content">
-            <p class="profile-dialog-muted">The Northstar portal currently uses its dark theme on this device.</p>
+            <p class="profile-dialog-muted">Choose the theme for this device.</p>
             <p id="profile-theme-status" class="profile-dialog-status">Active theme: Dark Mode</p>
+            <div class="profile-theme-options" role="group" aria-label="Choose appearance">
+              <button id="profile-theme-dark" class="profile-theme-option" type="button" aria-pressed="true">Dark Mode</button>
+              <button id="profile-theme-light" class="profile-theme-option" type="button" aria-pressed="false">Light Mode</button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+      <dialog id="profile-device-settings-dialog" class="profile-dialog" aria-labelledby="profile-device-settings-title">
+        <div class="profile-dialog-card">
+          <header class="profile-dialog-header">
+            <h2 id="profile-device-settings-title">Quick Account &amp; Device Settings</h2>
+            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
+          </header>
+          <div class="profile-dialog-content">
+            <dl class="profile-device-details">
+              <div><dt>Division</dt><dd id="profile-device-division">-</dd></div>
+              <div><dt>Roll Number</dt><dd id="profile-device-roll">-</dd></div>
+              <div><dt>Device notifications</dt><dd id="profile-device-notification-status">-</dd></div>
+            </dl>
+            <p class="profile-dialog-muted">Clear cached portal files and saved quiz/notice data. Your sign-in and profile preferences will be kept.</p>
+            <button id="profile-clear-cache-button" class="button button-outline profile-cache-refresh" type="button">Clear Local Cache &amp; Refresh</button>
+            <p id="profile-cache-status" class="profile-dialog-status" role="status" aria-live="polite" hidden></p>
           </div>
         </div>
       </dialog>
@@ -397,9 +434,12 @@
             <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
           </header>
           <div class="profile-dialog-content">
-            <p><strong>Northstar</strong> is the Class 9 Study Portal for the Karma and Shraddha divisions.</p>
-            <p class="profile-dialog-muted">A shared space for class notes, questions, and live polls.</p>
-            <p class="profile-dialog-status">Portal status: Online · Built for Karma &amp; Shraddha</p>
+            <p><strong>Northstar — Class 9 Study Portal</strong></p>
+            <dl class="profile-device-details profile-about-details">
+              <div><dt>App version</dt><dd id="profile-app-version">2.0</dd></div>
+              <div><dt>Key features</dt><dd>Notes, Q&amp;A, Polls, Live Notices &amp; Quizzes</dd></div>
+              <div><dt>Created by</dt><dd>Prince Verma</dd></div>
+            </dl>
           </div>
         </div>
       </dialog>
@@ -410,10 +450,22 @@
             <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
           </header>
           <div class="profile-dialog-content">
-            <p><strong>Login:</strong> Use your division, roll number, and valid access code. Ask your teacher for a code if needed.</p>
-            <p><strong>Class Notes:</strong> Search by chapter or choose a subject filter, then select View PDF.</p>
-            <p><strong>Doubts:</strong> Choose Ask a Doubt to post a question, or open a card to read and add replies.</p>
-            <p class="profile-dialog-muted">If you still need help, contact your class teacher.</p>
+            <div class="profile-help-faqs">
+              <section>
+                <h3>How do Access Codes work?</h3>
+                <p>Enter the code provided by your teacher or portal admin with your division and roll number. Keep your code private.</p>
+              </section>
+              <section>
+                <h3>How do notifications work on mobile or APK?</h3>
+                <p>The profile switch controls notifications on this device. Allow system notifications in your browser or Android app settings for device alerts; in-app notifications remain available in the portal.</p>
+              </section>
+              <section>
+                <h3>How do I view notes or quizzes?</h3>
+                <p>Open Notes to filter or search for a chapter, then choose View PDF. Open Quizzes, select a subject, and tap Start Quiz.</p>
+              </section>
+            </div>
+            <p class="profile-dialog-muted">The report action opens a draft in the class Q&amp;A feed, where posts are visible to classmates. Do not include private information.</p>
+            <button id="profile-report-issue-button" class="button button-outline profile-help-report" type="button">Report an Issue / Contact Admin</button>
           </div>
         </div>
       </dialog>
@@ -606,6 +658,52 @@
           </div>
         </section>
       </div>
+      <div class="dashboard-panel" data-panel="quizzes">
+        <section class="section-block quiz-feed-section" aria-labelledby="quizzes-title">
+          <div id="quiz-feed-view">
+            <div class="section-heading quiz-feed-heading">
+              <div>
+                <p class="eyebrow">Practice at your pace</p>
+                <h3 id="quizzes-title">Student Quizzes</h3>
+              </div>
+              <button id="quiz-refresh" class="button button-outline quiz-refresh-button" type="button">Refresh</button>
+            </div>
+            <div id="quiz-subject-filters" class="quiz-subject-filters" role="group" aria-label="Filter quizzes by subject"></div>
+            <p id="quiz-feed-status" class="quiz-feed-status" role="status" aria-live="polite">Loading quizzes...</p>
+            <div id="quiz-list" class="quiz-list"></div>
+          </div>
+
+          <section id="quiz-player-view" class="quiz-player-view" aria-label="Quiz player" hidden>
+            <header class="quiz-player-header">
+              <button id="quiz-exit" class="quiz-back-button" type="button">&larr; Back</button>
+              <div class="quiz-progress-copy">
+                <span id="quiz-progress-label">Question 1 of 1</span>
+                <progress id="quiz-progress" value="0" max="1">0%</progress>
+              </div>
+            </header>
+            <article id="quiz-question-card" class="quiz-question-card"></article>
+            <section id="quiz-explanation" class="quiz-explanation" aria-live="polite" hidden></section>
+            <button id="quiz-next" class="button button-primary quiz-next-button" type="button" hidden>Next Question &rarr;</button>
+          </section>
+
+          <section id="quiz-results-view" class="quiz-results-view" aria-labelledby="quiz-results-title" hidden>
+            <div class="quiz-results-summary">
+              <p class="eyebrow">Quiz complete</p>
+              <h3 id="quiz-results-title">Your Results</h3>
+              <p class="quiz-score-line"><strong id="quiz-score">0 / 0</strong><span id="quiz-percentage">0%</span></p>
+            </div>
+            <section class="quiz-review-section" aria-labelledby="quiz-review-title">
+              <h4 id="quiz-review-title">Review incorrect answers</h4>
+              <ol id="quiz-review-list" class="quiz-review-list"></ol>
+              <p id="quiz-perfect-score" class="quiz-perfect-score" hidden>Perfect score. Excellent work!</p>
+            </section>
+            <div class="quiz-results-actions">
+              <button id="quiz-retake" class="button button-primary" type="button">Retake Quiz</button>
+              <button id="quiz-back-to-feed" class="button button-outline" type="button">Back to Quizzes</button>
+            </div>
+          </section>
+        </section>
+      </div>
     </div>
     <footer class="footer">Northstar Study Portal <span>&middot;</span> Built for curious minds</footer>
   </main>
@@ -624,7 +722,7 @@
     </section>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=10"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

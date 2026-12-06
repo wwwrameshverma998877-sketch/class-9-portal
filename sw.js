@@ -1,9 +1,9 @@
-const CACHE_NAME = "northstar-static-v1";
+const CACHE_NAME = "northstar-static-v10";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/style.css",
-  "/script.js",
+  "/style.css?v=8",
+  "/script.js?v=10",
   "/manifest.json",
   "/assets/icon.png"
 ];

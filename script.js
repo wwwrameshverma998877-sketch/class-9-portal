@@ -3,7 +3,9 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const SUPABASE_PROJECT_URL = SUPABASE_URL.replace(/\/rest\/v1\/?$/, "");
 const supabaseClient = supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY);
 const MAX_PDF_SIZE = 10 * 1024 * 1024;
+const APP_VERSION = "2.0";
 const SUBJECTS = ["English", "Algebra", "Geometry", "Science I", "Science II", "Hindi", "Marathi", "History", "Political Science", "Geography", "Other"];
+const QUIZ_CACHE_KEY = "northstar.studentQuizzes.v1";
 let activeSession = null;
 let isLoggedIn = false;
 let isAdmin = false;
@@ -14,17 +16,20 @@ let activeNotesSubject = "All";
 let activeNotesSearch = "";
 let searchTerm = "";
 let unansweredOnly = false;
-let locallyPostedAnswerIds = new Set();
-let realtimeQuestionsChannel = null;
-let realtimeNotesChannel = null;
-let realtimeAnswersChannel = null;
-let realtimePollsChannel = null;
 let initPromise = null;
 let notesListObserver = null;
 let activeNoteUploadXhr = null;
 let noteUploadCancelRequested = false;
 let sessionHeartbeat = null;
 let portalNoticeRefreshTimer = null;
+let studentQuizzes = [];
+let activeQuizSubject = "All";
+let activeQuiz = null;
+let activeQuizQuestionIndex = 0;
+let activeQuizSelections = [];
+let quizFeedRequestPending = false;
+let quizFeedStatusMessage = "";
+let quizFeedStatusIsError = false;
 
 const loginModal = document.getElementById("login-modal");
 const welcomePage = document.getElementById("welcome-page");
@@ -44,16 +49,21 @@ function syncUploadSourceUI() {
 }
 
 const FOCUS_ACTIVITY_KEY = "classPortal.studentFocusActivity";
-const PROFILE_NOTES_VIEWED_KEY = "northstar.profileNotesViewed";
+const PROFILE_NOTES_VIEWED_KEY = "northstar.profileNotesViewed.v2";
+const PROFILE_POLL_VOTES_KEY = "northstar.profilePollVotes.v1";
 const PROFILE_NOTIFICATIONS_KEY = "northstar.profileNotificationsEnabled";
+const PROFILE_APPEARANCE_KEY = "northstar.appearance";
 const NOTIFICATION_STATE_PREFIX = "northstar.notificationCenter.v1.";
 const NOTIFICATION_PROMPT_ANSWERED_SUFFIX = ".permissionPromptAnswered";
 const PORTAL_NOTICE_CACHE_KEY = "northstar.portalNoticeCache.v2";
 const PORTAL_NOTICE_PENDING_KEY = "northstar.portalNoticePending.v2";
 let profileDataRequestId = 0;
 let profileActivityLoaded = false;
+let profileActivityErrors = { questions: false, pollVotes: false };
 let profileRecentQuestions = [];
-let profileRecentReplies = [];
+let profileRecentNotes = [];
+let profileRecentPollVotes = [];
+let profilePollVoteIds = new Set();
 let profileStats = { questions: 0, notesViewed: 0, pollVotes: 0 };
 let notificationStateKey = "";
 let notificationState = {
@@ -416,10 +426,24 @@ function getProfileNotesViewedMap() {
   return {};
 }
 
-function getProfileNotesViewedCount(session) {
+function getProfileNotesViewedHistory(session) {
   const studentKey = getProfileStudentKey(session);
-  const count = Number(getProfileNotesViewedMap()[studentKey]);
-  return studentKey && Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const savedRecords = getProfileNotesViewedMap()[studentKey];
+  if (!studentKey || !Array.isArray(savedRecords)) return [];
+
+  const recordsById = new Map();
+  savedRecords.forEach((record) => {
+    const id = String(record?.id ?? record?.note_id ?? "").trim();
+    if (!id) return;
+    recordsById.set(id, {
+      id,
+      title: String(record.title || "Untitled note"),
+      viewed_at: typeof record.viewed_at === "string" ? record.viewed_at : ""
+    });
+  });
+  return [...recordsById.values()].sort(
+    (left, right) => (Date.parse(right.viewed_at) || 0) - (Date.parse(left.viewed_at) || 0)
+  );
 }
 
 function renderProfileStats() {
@@ -431,25 +455,133 @@ function renderProfileStats() {
   Object.entries(values).forEach(([id, value]) => {
     const element = document.getElementById(id);
     if (!element) return;
+    if (value === null) {
+      element.textContent = "—";
+      return;
+    }
     const count = Number(value);
     element.textContent = String(Number.isFinite(count) && count > 0 ? Math.floor(count) : 0);
   });
 }
 
-function recordProfileNoteView() {
+function recordProfileNoteView(noteId, noteTitle) {
   const studentKey = getProfileStudentKey(activeSession);
-  if (!studentKey) return;
+  const normalizedNoteId = String(noteId || "").trim();
+  if (!studentKey || !normalizedNoteId) return;
   const viewedMap = getProfileNotesViewedMap();
-  const count = Number(viewedMap[studentKey]);
-  const nextCount = (Number.isFinite(count) && count > 0 ? Math.floor(count) : 0) + 1;
-  viewedMap[studentKey] = nextCount;
-  profileStats.notesViewed = nextCount;
+  const history = getProfileNotesViewedHistory(activeSession);
+  const nextHistory = [
+    {
+      id: normalizedNoteId,
+      title: String(noteTitle || "Untitled note"),
+      viewed_at: new Date().toISOString()
+    },
+    ...history.filter((record) => record.id !== normalizedNoteId)
+  ];
+  viewedMap[studentKey] = nextHistory;
+  profileStats.notesViewed = nextHistory.length;
+  profileRecentNotes = nextHistory.slice(0, 5);
   renderProfileStats();
   try {
     localStorage.setItem(PROFILE_NOTES_VIEWED_KEY, JSON.stringify(viewedMap));
   } catch (error) {
     console.error("Unable to save Notes Viewed data.", error);
   }
+  const activityDialog = document.getElementById("profile-activity-dialog");
+  if (activityDialog?.open && profileActivityLoaded) renderProfileActivity();
+}
+
+function getProfilePollVoteMap() {
+  try {
+    const raw = localStorage.getItem(PROFILE_POLL_VOTES_KEY);
+    if (!raw) return {};
+    const value = JSON.parse(raw);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    console.error("Saved Poll Votes data has an invalid format.");
+  } catch (error) {
+    console.error("Unable to read Poll Votes data.", error);
+  }
+  return {};
+}
+
+function getProfilePollVoteHistory(session) {
+  const studentKey = getProfileStudentKey(session);
+  const savedRecords = getProfilePollVoteMap()[studentKey];
+  if (!studentKey || !Array.isArray(savedRecords)) return [];
+
+  const recordsById = new Map();
+  savedRecords.forEach((record) => {
+    const pollId = String(record?.poll_id ?? "").trim();
+    if (!pollId) return;
+    recordsById.set(pollId, {
+      poll_id: pollId,
+      question: String(record.question || `Poll #${pollId}`),
+      created_at: typeof record.created_at === "string" ? record.created_at : ""
+    });
+  });
+  return [...recordsById.values()].sort(
+    (left, right) => (Date.parse(right.created_at) || 0) - (Date.parse(left.created_at) || 0)
+  );
+}
+
+function saveProfilePollVoteHistory(session, records) {
+  const studentKey = getProfileStudentKey(session);
+  if (!studentKey) return;
+  const voteMap = getProfilePollVoteMap();
+  voteMap[studentKey] = records;
+  try {
+    localStorage.setItem(PROFILE_POLL_VOTES_KEY, JSON.stringify(voteMap));
+  } catch (error) {
+    console.error("Unable to save Poll Votes data.", error);
+  }
+}
+
+function buildProfilePollVoteRecords(pollIds, polls, localRecords) {
+  const localById = new Map(localRecords.map((record) => [String(record.poll_id), record]));
+  const pollsById = new Map((polls || []).map((poll) => [String(poll.poll_id), poll]));
+  return pollIds
+    .map((pollId) => {
+      const id = String(pollId);
+      const localRecord = localById.get(id);
+      const poll = pollsById.get(id);
+      return {
+        poll_id: id,
+        question: localRecord?.question || poll?.question || `Poll #${id}`,
+        created_at: localRecord?.created_at || "",
+        sort_at: localRecord?.created_at || poll?.created_at || ""
+      };
+    })
+    .sort((left, right) => (Date.parse(right.sort_at) || 0) - (Date.parse(left.sort_at) || 0))
+    .map(({ sort_at, ...record }) => record);
+}
+
+function buildProfilePollActivityItems(pollIds, polls, localRecords) {
+  return buildProfilePollVoteRecords(pollIds, polls, localRecords).slice(0, 5);
+}
+
+function recordProfilePollVote(poll) {
+  const studentKey = getProfileStudentKey(activeSession);
+  const pollId = String(poll?.poll_id ?? "").trim();
+  if (!studentKey || !pollId) return;
+
+  const history = getProfilePollVoteHistory(activeSession);
+  const record = {
+    poll_id: pollId,
+    question: String(poll.question || `Poll #${pollId}`),
+    created_at: new Date().toISOString()
+  };
+  const nextHistory = [record, ...history.filter((item) => item.poll_id !== pollId)];
+  saveProfilePollVoteHistory(activeSession, nextHistory);
+
+  profilePollVoteIds.add(pollId);
+  profileStats.pollVotes = profilePollVoteIds.size;
+  profileRecentPollVotes = [
+    record,
+    ...profileRecentPollVotes.filter((item) => String(item.poll_id) !== pollId)
+  ].slice(0, 5);
+  renderProfileStats();
+  const activityDialog = document.getElementById("profile-activity-dialog");
+  if (activityDialog?.open && profileActivityLoaded) renderProfileActivity();
 }
 
 async function fetchProfileQuestions(session) {
@@ -467,69 +599,115 @@ async function fetchProfileQuestions(session) {
   return { count: Number.isFinite(count) ? count : items.length, items };
 }
 
-async function fetchProfileReplies(session) {
-  if (!session.name) return [];
-  const { data, error } = await supabaseClient
-    .from("answers")
-    .select("id, answer_text, created_at")
-    .eq("answered_by", session.name)
-    .order("created_at", { ascending: false })
-    .limit(5);
-  if (error) throw error;
-  return data || [];
-}
-
 async function fetchProfilePollVotes(session) {
   const rollNo = String(getRollNo(session) || "").trim();
-  if (!rollNo || rollNo === "-") return 0;
-  const { count, error } = await supabaseClient
-    .from("poll_votes")
-    .select("poll_id", { count: "exact", head: true })
-    .eq("roll_number", rollNo);
-  if (error) throw error;
-  return Number.isFinite(count) ? count : 0;
+  const localRecords = getProfilePollVoteHistory(session);
+  const localPollIds = localRecords.map((record) => record.poll_id);
+  if (!rollNo || rollNo === "-") {
+    return { pollIds: localPollIds, items: localRecords.slice(0, 5), error: true };
+  }
+
+  let pollIds = localPollIds;
+  try {
+    const { data: votes, error } = await supabaseClient
+      .from("poll_votes")
+      .select("poll_id")
+      .eq("roll_number", rollNo);
+    if (error) throw error;
+
+    pollIds = [...new Set([
+      ...localPollIds,
+      ...(votes || []).map((vote) => String(vote.poll_id ?? "").trim()).filter(Boolean)
+    ])];
+    if (!pollIds.length) return { pollIds, items: [] };
+
+    const { data: polls, error: pollsError } = await supabaseClient
+      .from("polls")
+      .select("poll_id, question, created_at")
+      .in("poll_id", pollIds);
+    if (pollsError) {
+      console.error("Unable to load poll activity details.", pollsError);
+      saveProfilePollVoteHistory(
+        session,
+        buildProfilePollVoteRecords(pollIds, [], localRecords)
+      );
+      return { pollIds, items: buildProfilePollActivityItems(pollIds, [], localRecords), error: true };
+    }
+    saveProfilePollVoteHistory(
+      session,
+      buildProfilePollVoteRecords(pollIds, polls || [], localRecords)
+    );
+    return {
+      pollIds,
+      items: buildProfilePollActivityItems(pollIds, polls || [], localRecords),
+      error: false
+    };
+  } catch (error) {
+    console.error("Unable to load profile poll activity; using saved votes.", error);
+    saveProfilePollVoteHistory(
+      session,
+      buildProfilePollVoteRecords(pollIds, [], localRecords)
+    );
+    return {
+      pollIds,
+      items: buildProfilePollActivityItems(pollIds, [], localRecords),
+      error: true
+    };
+  }
 }
 
 async function refreshProfileData(session = activeSession) {
   if (!session) return;
   const requestId = ++profileDataRequestId;
   profileActivityLoaded = false;
+  profileActivityErrors = { questions: false, pollVotes: false };
   profileRecentQuestions = [];
-  profileRecentReplies = [];
+  profileRecentNotes = getProfileNotesViewedHistory(session).slice(0, 5);
+  profileRecentPollVotes = [];
+  profilePollVoteIds = new Set();
   profileStats = {
     questions: 0,
-    notesViewed: getProfileNotesViewedCount(session),
+    notesViewed: getProfileNotesViewedHistory(session).length,
     pollVotes: 0
   };
   renderProfileStats();
 
-  const [questions, replies, pollVotes] = await Promise.all([
+  const [questions, pollData] = await Promise.all([
     fetchProfileQuestions(session).catch((error) => {
       console.error("Unable to load profile question activity.", error);
-      return null;
-    }),
-    fetchProfileReplies(session).catch((error) => {
-      console.error("Unable to load profile reply activity.", error);
-      return null;
+      return { count: null, items: [], error: true };
     }),
     fetchProfilePollVotes(session).catch((error) => {
       console.error("Unable to load profile poll vote count.", error);
-      return null;
+      const localRecords = getProfilePollVoteHistory(session);
+      return {
+        pollIds: localRecords.map((record) => record.poll_id),
+        items: localRecords.slice(0, 5),
+        error: true
+      };
     })
   ]);
   if (requestId !== profileDataRequestId || activeSession !== session) return;
 
-  profileStats.questions = questions?.count || 0;
-  profileStats.pollVotes = pollVotes || 0;
+  profileActivityErrors = {
+    questions: Boolean(questions?.error),
+    pollVotes: Boolean(pollData?.error)
+  };
+  profileStats.questions = Number.isFinite(questions?.count) ? questions.count : null;
+  profilePollVoteIds = new Set(pollData?.pollIds || []);
+  profileStats.pollVotes = profileActivityErrors.pollVotes && !profilePollVoteIds.size
+    ? null
+    : profilePollVoteIds.size;
   profileRecentQuestions = questions?.items || [];
-  profileRecentReplies = replies || [];
+  profileRecentNotes = getProfileNotesViewedHistory(session).slice(0, 5);
+  profileRecentPollVotes = pollData?.items || [];
   profileActivityLoaded = true;
   renderProfileStats();
   const activityDialog = document.getElementById("profile-activity-dialog");
   if (activityDialog?.open) renderProfileActivity();
 }
 
-function appendProfileActivityGroup(container, title, records, getText, emptyText) {
+function appendProfileActivityGroup(container, title, records, getText, emptyText, errorText = "") {
   const group = document.createElement("section");
   const heading = document.createElement("h3");
   heading.className = "profile-activity-heading";
@@ -540,7 +718,7 @@ function appendProfileActivityGroup(container, title, records, getText, emptyTex
   if (!records.length) {
     const empty = document.createElement("p");
     empty.className = "profile-dialog-muted";
-    empty.textContent = emptyText;
+    empty.textContent = errorText || emptyText;
     group.appendChild(empty);
   } else {
     records.forEach((record) => {
@@ -576,30 +754,36 @@ function renderProfileActivity() {
     return;
   }
 
+  if (profileActivityErrors.questions || profileActivityErrors.pollVotes) {
+    const notice = document.createElement("p");
+    notice.className = "profile-dialog-status";
+    notice.textContent = "Some activity could not be refreshed. Showing saved poll data where available.";
+    content.appendChild(notice);
+  }
+
   appendProfileActivityGroup(
     content,
-    "Recent Questions",
+    "Questions Asked",
     profileRecentQuestions,
     (question) => `${question.subject ? `${question.subject}: ` : ""}${question.question_text || "Question"}`,
-    "No questions posted yet."
+    "No questions posted yet.",
+    profileActivityErrors.questions ? "Questions could not be loaded." : ""
   );
   appendProfileActivityGroup(
     content,
-    "Recent Replies",
-    profileRecentReplies,
-    (reply) => reply.answer_text || "Reply",
-    "No replies posted yet."
+    "Notes Recently Opened",
+    profileRecentNotes,
+    (note) => note.title || "Untitled note",
+    "No notes viewed yet."
   );
-  const votes = document.createElement("section");
-  const heading = document.createElement("h3");
-  const summary = document.createElement("p");
-  votes.className = "profile-activity-group";
-  heading.className = "profile-activity-heading";
-  heading.textContent = "Poll Votes";
-  summary.className = "profile-dialog-muted";
-  summary.textContent = `${profileStats.pollVotes} ${profileStats.pollVotes === 1 ? "vote" : "votes"} recorded for this account.`;
-  votes.append(heading, summary);
-  content.appendChild(votes);
+  appendProfileActivityGroup(
+    content,
+    "Polls Voted On",
+    profileRecentPollVotes,
+    (poll) => poll.question || "Poll vote",
+    "No polls voted on yet.",
+    profileActivityErrors.pollVotes && !profilePollVoteIds.size ? "Poll votes could not be loaded." : ""
+  );
 }
 
 function openProfileDialog(id) {
@@ -624,6 +808,103 @@ function readProfileNotificationsPreference() {
   }
 }
 
+function getProfileThemePreference() {
+  try {
+    return localStorage.getItem(PROFILE_APPEARANCE_KEY) === "light" ? "light" : "dark";
+  } catch (error) {
+    console.warn("Unable to read the appearance preference.", error);
+    return "dark";
+  }
+}
+
+function renderProfileTheme(theme, message = "") {
+  const selectedTheme = theme === "light" ? "light" : "dark";
+  const label = selectedTheme === "light" ? "Light Mode" : "Dark Mode";
+  document.documentElement.dataset.theme = selectedTheme;
+
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = selectedTheme === "light" ? "#f3f8f7" : "#172a38";
+
+  const modeLabel = document.getElementById("profile-mode-label");
+  if (modeLabel) modeLabel.textContent = label;
+  const darkIcon = document.getElementById("profile-mode-dark-icon");
+  const lightIcon = document.getElementById("profile-mode-light-icon");
+  if (darkIcon) darkIcon.hidden = selectedTheme !== "dark";
+  if (lightIcon) lightIcon.hidden = selectedTheme !== "light";
+
+  document.getElementById("profile-theme-dark")?.setAttribute("aria-pressed", String(selectedTheme === "dark"));
+  document.getElementById("profile-theme-light")?.setAttribute("aria-pressed", String(selectedTheme === "light"));
+
+  const status = document.getElementById("profile-theme-status");
+  if (status) status.textContent = `Active theme: ${label}${message ? `. ${message}` : ""}`;
+}
+
+function setProfileTheme(theme) {
+  const selectedTheme = theme === "light" ? "light" : "dark";
+  renderProfileTheme(selectedTheme);
+  try {
+    localStorage.setItem(PROFILE_APPEARANCE_KEY, selectedTheme);
+  } catch (error) {
+    console.error("Unable to save the appearance preference.", error);
+    renderProfileTheme(selectedTheme, "This choice could not be saved on this device.");
+  }
+}
+
+function renderProfileDeviceSettings(session) {
+  const division = document.getElementById("profile-device-division");
+  const rollNumber = document.getElementById("profile-device-roll");
+  const notificationStatus = document.getElementById("profile-device-notification-status");
+  if (division) division.textContent = session?.division || "Not available";
+  if (rollNumber) rollNumber.textContent = session?.rollNo || session?.roll_number || "Not available";
+  if (!notificationStatus) return;
+
+  const permission = getDeviceNotificationPermission();
+  const notificationsEnabled = readProfileNotificationsPreference();
+  if (permission === "unsupported") {
+    notificationStatus.textContent = "Device alerts unavailable in this browser";
+  } else if (permission === "denied") {
+    notificationStatus.textContent = "Blocked in browser settings";
+  } else if (!notificationsEnabled) {
+    notificationStatus.textContent = "Paused in profile settings";
+  } else if (permission === "granted") {
+    notificationStatus.textContent = "Active on this device";
+  } else {
+    notificationStatus.textContent = "In-app on; device permission not granted";
+  }
+}
+
+async function clearLocalCacheAndRefresh() {
+  const button = document.getElementById("profile-clear-cache-button");
+  const status = document.getElementById("profile-cache-status");
+  if (!button || !status) return;
+
+  button.disabled = true;
+  status.hidden = false;
+  status.textContent = "Clearing cached portal files…";
+  try {
+    if ("caches" in window) {
+      const cacheNames = await window.caches.keys();
+      const portalCacheNames = cacheNames.filter((name) => name.startsWith("northstar-static-"));
+      await Promise.all(portalCacheNames.map((name) => window.caches.delete(name)));
+    }
+
+    localStorage.removeItem(QUIZ_CACHE_KEY);
+    localStorage.removeItem(PORTAL_NOTICE_CACHE_KEY);
+
+    if ("serviceWorker" in navigator && typeof navigator.serviceWorker.getRegistration === "function") {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) await registration.update();
+    }
+
+    status.textContent = "Portal cache cleared. Refreshing…";
+    window.setTimeout(() => window.location.reload(), 500);
+  } catch (error) {
+    console.error("Unable to clear the local portal cache.", error);
+    status.textContent = "The portal cache could not be cleared. Your sign-in is unchanged; please refresh manually.";
+    button.disabled = false;
+  }
+}
+
 function setProfileSettingsMessage(message) {
   const status = document.getElementById("profile-settings-message");
   if (!status) return;
@@ -637,6 +918,40 @@ function renderProfileNotificationsToggle(enabled) {
   toggle.setAttribute("aria-checked", String(enabled));
   toggle.classList.toggle("is-enabled", enabled);
   toggle.title = enabled ? "Notifications enabled" : "Notifications disabled";
+}
+
+function openProfileIssueComposer() {
+  const doubtsTab = document.querySelector('.dashboard-tab[data-panel="doubts"]');
+  const formToggle = document.getElementById("ask-doubt-toggle");
+  const questionForm = document.getElementById("question-form");
+  const questionText = document.getElementById("question-text");
+  if (!doubtsTab || !formToggle || !questionForm || !questionText) {
+    console.error("Unable to open the issue report composer.");
+    return;
+  }
+
+  document.querySelectorAll(".profile-dialog[open]").forEach(closeProfileDialog);
+  if (window.location.hash === "#profile-view") window.location.hash = "#top";
+  doubtsTab.click();
+  if (questionForm.classList.contains("is-collapsed")) formToggle.click();
+
+  const subject = document.getElementById("question-subject");
+  if (subject && !subject.value && [...subject.options].some((option) => option.value === "Other")) {
+    subject.value = "Other";
+  }
+
+  const draftPrompt = "Issue report / contact admin: ";
+  if (!questionText.value.trim()) {
+    questionText.value = draftPrompt;
+  } else if (!questionText.value.includes(draftPrompt)) {
+    questionText.value = `${questionText.value.trim()}\n\n${draftPrompt}`;
+  }
+
+  questionText.focus();
+  questionText.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "center"
+  });
 }
 
 function createEmptyNotificationState() {
@@ -1115,7 +1430,12 @@ function initializeNotificationPermissionPrompt() {
 }
 
 function initializeProfileSettings() {
-  renderProfileNotificationsToggle(readProfileNotificationsPreference());
+  const notificationsEnabled = readProfileNotificationsPreference();
+  renderProfileNotificationsToggle(notificationsEnabled);
+  setProfileSettingsMessage(`Notifications ${notificationsEnabled ? "enabled" : "disabled"} for this device.`);
+  renderProfileTheme(getProfileThemePreference());
+  const appVersion = document.getElementById("profile-app-version");
+  if (appVersion) appVersion.textContent = APP_VERSION;
 
   const activityButton = document.getElementById("profile-activity-button");
   activityButton?.addEventListener("click", () => {
@@ -1135,12 +1455,23 @@ function initializeProfileSettings() {
       console.error("Unable to save the notification preference.", error);
       setProfileSettingsMessage("The notification preference could not be saved on this device.");
     }
+    renderProfileDeviceSettings(activeSession);
     if (enabled) void requestDeviceAlertPermission();
     renderNotificationCenter();
   });
 
   document.getElementById("profile-appearance-button")?.addEventListener("click", () => {
+    renderProfileTheme(getProfileThemePreference());
     openProfileDialog("profile-appearance-dialog");
+  });
+  document.getElementById("profile-theme-dark")?.addEventListener("click", () => setProfileTheme("dark"));
+  document.getElementById("profile-theme-light")?.addEventListener("click", () => setProfileTheme("light"));
+  document.getElementById("profile-settings-button")?.addEventListener("click", () => {
+    renderProfileDeviceSettings(activeSession);
+    openProfileDialog("profile-device-settings-dialog");
+  });
+  document.getElementById("profile-clear-cache-button")?.addEventListener("click", () => {
+    void clearLocalCacheAndRefresh();
   });
   document.getElementById("profile-about-button")?.addEventListener("click", () => {
     openProfileDialog("profile-about-dialog");
@@ -1148,7 +1479,9 @@ function initializeProfileSettings() {
   document.getElementById("profile-help-button")?.addEventListener("click", () => {
     openProfileDialog("profile-help-dialog");
   });
+  document.getElementById("profile-report-issue-button")?.addEventListener("click", openProfileIssueComposer);
   document.getElementById("profile-logout-button")?.addEventListener("click", () => {
+    if (!window.confirm("Are you sure you want to log out of Northstar on this device?")) return;
     document.querySelectorAll(".profile-dialog[open]").forEach(closeProfileDialog);
     void performLogout();
   });
@@ -1174,7 +1507,8 @@ function initializeProfileNoteTracking() {
   if (!notesList) return;
   notesList.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    if (event.target.closest("a.note-card-link")) recordProfileNoteView();
+    const noteLink = event.target.closest("a.note-card-link");
+    if (noteLink) recordProfileNoteView(noteLink.dataset.noteId, noteLink.dataset.noteTitle);
   });
 }
 
@@ -1245,15 +1579,22 @@ function persistSession(session) {
 }
 
 function clearPersistedSession() {
-  try {
-    localStorage.removeItem("northstar_session");
-    localStorage.removeItem("northstar_auth_token");
-    localStorage.removeItem("northstar_user_roll");
-    localStorage.removeItem("northstar_user_division");
-    localStorage.removeItem("classPortal.activeSession");
-  } catch (error) {
-    console.error("Unable to clear saved portal session.", error);
+  let cleared = true;
+  for (const key of [
+    "northstar_session",
+    "northstar_auth_token",
+    "northstar_user_roll",
+    "northstar_user_division",
+    "classPortal.activeSession"
+  ]) {
+    try {
+      localStorage.removeItem(key);
+    } catch (error) {
+      console.error(`Unable to clear saved portal session key "${key}".`, error);
+      cleared = false;
+    }
   }
+  return cleared;
 }
 
 function normalizeStoredSession(rawSession) {
@@ -1285,17 +1626,13 @@ async function showApp(session) {
   loginModal.hidden = true;
   appView.hidden = false;
   updateUIState(true);
-  subscribeToQuestionChanges();
-  subscribeToAnswerChanges();
-  subscribeToNoteChanges();
-  subscribeToPollChanges();
   await syncPendingPortalNotices();
   await loadPortalNotice(isAdmin);
   if (portalNoticeRefreshTimer) clearInterval(portalNoticeRefreshTimer);
   portalNoticeRefreshTimer = setInterval(() => {
     void loadPortalNotice(false);
   }, 60000);
-  await Promise.all([renderCodes(), fetchQuestions(), fetchNotes(), fetchPolls()]);
+  await Promise.all([renderCodes(), fetchQuestions(), fetchNotes(), fetchPolls(), fetchQuizzes()]);
   showNotificationPermissionPrompt(session);
 }
 
@@ -1641,6 +1978,385 @@ async function loadPortalNotice(populateAdminForm = false) {
   }
 }
 
+function parseQuizQuestions(value) {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch (error) {
+      console.error("A quiz contains invalid question JSON.", error);
+      return [];
+    }
+  }
+  if (Array.isArray(parsed)) return parsed;
+  return Array.isArray(parsed?.questions) ? parsed.questions : [];
+}
+
+function normalizeQuizOption(rawOption, index) {
+  const text = rawOption && typeof rawOption === "object"
+    ? rawOption.text ?? rawOption.value ?? rawOption.label ?? ""
+    : rawOption;
+  return {
+    label: "ABCD"[index],
+    text: String(text ?? "").trim(),
+    isCorrect: Boolean(rawOption && typeof rawOption === "object" && (rawOption.is_correct || rawOption.isCorrect || rawOption.correct))
+  };
+}
+
+function getQuizOptions(rawQuestion) {
+  const source = rawQuestion.options ?? rawQuestion.choices;
+  if (Array.isArray(source)) return source.slice(0, 4).map(normalizeQuizOption);
+
+  const optionKeys = ["A", "B", "C", "D"];
+  return optionKeys.map((letter, index) => {
+    const option = source && typeof source === "object"
+      ? source[letter] ?? source[letter.toLowerCase()]
+      : undefined;
+    return normalizeQuizOption(
+      option ?? rawQuestion[`option_${letter.toLowerCase()}`] ?? rawQuestion[`option${index + 1}`],
+      index
+    );
+  });
+}
+
+function getQuizCorrectIndex(rawQuestion, options) {
+  const markedIndex = options.findIndex((option) => option.isCorrect);
+  if (markedIndex >= 0) return markedIndex;
+
+  const explicitIndex = rawQuestion.correctIndex
+    ?? rawQuestion.correct_index
+    ?? rawQuestion.correct_answer_index
+    ?? rawQuestion.correct_option_index;
+  if (explicitIndex !== undefined && explicitIndex !== null) {
+    const index = Number(explicitIndex);
+    if (Number.isInteger(index) && index >= 0 && index < options.length) return index;
+  }
+
+  let answer = rawQuestion.correct_answer
+    ?? rawQuestion.correctAnswer
+    ?? rawQuestion.correct_option
+    ?? rawQuestion.answer_key
+    ?? rawQuestion.answer;
+
+  if (answer && typeof answer === "object") {
+    if (answer.index !== undefined && answer.index !== null) {
+      const index = Number(answer.index);
+      if (Number.isInteger(index) && index >= 0 && index < options.length) return index;
+    }
+    answer = answer.label ?? answer.text ?? answer.value;
+  }
+  if (typeof answer === "number" && Number.isInteger(answer)) {
+    if (answer === 0) return 0;
+    if (answer > 0 && answer <= options.length) return answer - 1;
+  }
+
+  const answerText = String(answer ?? "").trim();
+  const letterMatch = answerText.match(/^(?:option\s*)?([a-d])(?:[\s).:-]|$)/i);
+  if (letterMatch) return "ABCD".indexOf(letterMatch[1].toUpperCase());
+  if (/^[1-4]$/.test(answerText)) return Number(answerText) - 1;
+  return options.findIndex((option) => option.text.toLocaleLowerCase() === answerText.toLocaleLowerCase());
+}
+
+function normalizeQuizQuestion(rawQuestion) {
+  if (!rawQuestion || typeof rawQuestion !== "object") return null;
+  const prompt = String(rawQuestion.question_text ?? rawQuestion.question ?? rawQuestion.prompt ?? rawQuestion.text ?? "").trim();
+  const options = getQuizOptions(rawQuestion);
+  const correctIndex = getQuizCorrectIndex(rawQuestion, options);
+  if (!prompt || options.length !== 4 || options.some((option) => !option.text) || correctIndex < 0) return null;
+  return {
+    prompt,
+    options,
+    correctIndex,
+    explanation: String(rawQuestion.explanation ?? rawQuestion.rationale ?? "").trim()
+  };
+}
+
+function normalizeQuizRecord(rawQuiz, fallbackIndex = 0) {
+  if (!rawQuiz || typeof rawQuiz !== "object") return null;
+  const rawQuestions = parseQuizQuestions(rawQuiz.questions);
+  if (!rawQuestions.length) return null;
+  const questions = rawQuestions.map(normalizeQuizQuestion);
+  if (questions.some((question) => !question)) return null;
+  const subject = String(rawQuiz.subject || "Other").trim() || "Other";
+  const topic = String(rawQuiz.topic || rawQuiz.title || "Untitled quiz").trim() || "Untitled quiz";
+  return {
+    id: String(rawQuiz.id ?? rawQuiz.quiz_id ?? `local-quiz-${fallbackIndex}`),
+    subject,
+    topic,
+    created_at: typeof rawQuiz.created_at === "string" ? rawQuiz.created_at : "",
+    questions
+  };
+}
+
+function normalizeQuizRecords(rows) {
+  const quizzes = [];
+  let invalidCount = 0;
+  (Array.isArray(rows) ? rows : []).forEach((row, index) => {
+    const quiz = normalizeQuizRecord(row, index);
+    if (quiz) quizzes.push(quiz);
+    else {
+      invalidCount += 1;
+      console.error("A quiz was skipped because its question data is incomplete or invalid.", row?.id || index);
+    }
+  });
+  return { quizzes, invalidCount };
+}
+
+function readQuizCache() {
+  try {
+    const raw = localStorage.getItem(QUIZ_CACHE_KEY);
+    if (!raw) return [];
+    const cached = JSON.parse(raw);
+    if (!Array.isArray(cached)) {
+      console.error("Saved quiz cache has an invalid format.");
+      return [];
+    }
+    return normalizeQuizRecords(cached).quizzes;
+  } catch (error) {
+    console.error("Unable to read the saved quiz cache.", error);
+    return [];
+  }
+}
+
+function writeQuizCache(quizzes) {
+  try {
+    localStorage.setItem(QUIZ_CACHE_KEY, JSON.stringify(quizzes));
+  } catch (error) {
+    console.error("Unable to save quizzes to the local cache.", error);
+  }
+}
+
+function renderQuizSubjectFilters() {
+  const filters = document.getElementById("quiz-subject-filters");
+  if (!filters) return;
+  const subjectLabels = new Map();
+  [...SUBJECTS, ...studentQuizzes.map((quiz) => quiz.subject)].forEach((subject) => {
+    const label = String(subject || "").trim();
+    if (label && label.toLocaleLowerCase() !== "all" && !subjectLabels.has(label.toLocaleLowerCase())) {
+      subjectLabels.set(label.toLocaleLowerCase(), label);
+    }
+  });
+  const subjects = ["All", ...subjectLabels.values()];
+  filters.replaceChildren(...subjects.map((subject) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "quiz-subject-pill";
+    button.dataset.quizSubject = subject;
+    button.setAttribute("aria-pressed", String(subject.toLocaleLowerCase() === activeQuizSubject.toLocaleLowerCase()));
+    button.classList.toggle("is-active", subject.toLocaleLowerCase() === activeQuizSubject.toLocaleLowerCase());
+    button.textContent = subject;
+    return button;
+  }));
+}
+
+function renderQuizFeed() {
+  const list = document.getElementById("quiz-list");
+  const status = document.getElementById("quiz-feed-status");
+  if (!list || !status) return;
+  renderQuizSubjectFilters();
+
+  const matchingQuizzes = activeQuizSubject === "All"
+    ? studentQuizzes
+    : studentQuizzes.filter((quiz) => quiz.subject.toLocaleLowerCase() === activeQuizSubject.toLocaleLowerCase());
+  list.replaceChildren(...matchingQuizzes.map((quiz) => {
+    const card = document.createElement("article");
+    const heading = document.createElement("div");
+    const badge = document.createElement("span");
+    const topic = document.createElement("h4");
+    const questionCount = document.createElement("p");
+    const startButton = document.createElement("button");
+
+    card.className = "quiz-card";
+    heading.className = "quiz-card-heading";
+    badge.className = "quiz-subject-badge";
+    badge.textContent = quiz.subject;
+    topic.className = "quiz-card-topic";
+    topic.textContent = quiz.topic;
+    questionCount.className = "quiz-question-count";
+    questionCount.textContent = `${quiz.questions.length} ${quiz.questions.length === 1 ? "Question" : "Questions"}`;
+    startButton.type = "button";
+    startButton.className = "button button-primary quiz-start-button";
+    startButton.dataset.quizId = quiz.id;
+    startButton.textContent = "Start Quiz";
+
+    heading.append(badge, questionCount);
+    card.append(heading, topic, startButton);
+    return card;
+  }));
+
+  if (matchingQuizzes.length) {
+    status.textContent = quizFeedStatusMessage || `${matchingQuizzes.length} ${matchingQuizzes.length === 1 ? "quiz" : "quizzes"} available.`;
+    status.classList.toggle("is-error", quizFeedStatusIsError);
+  } else {
+    status.textContent = studentQuizzes.length
+      ? `No quizzes found for ${activeQuizSubject}.`
+      : quizFeedStatusMessage || "No published quizzes are available yet.";
+    status.classList.toggle("is-error", quizFeedStatusIsError && !studentQuizzes.length);
+  }
+}
+
+async function fetchQuizzes() {
+  if (quizFeedRequestPending) return;
+  const refreshButton = document.getElementById("quiz-refresh");
+  quizFeedRequestPending = true;
+  if (refreshButton) refreshButton.disabled = true;
+  quizFeedStatusMessage = "Loading published quizzes...";
+  quizFeedStatusIsError = false;
+  renderQuizFeed();
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("quizzes")
+      .select("id, subject, topic, questions, created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Unable to load published quizzes.", error);
+      studentQuizzes = readQuizCache();
+      quizFeedStatusMessage = studentQuizzes.length
+        ? "Showing saved quizzes. Refresh when your connection is restored."
+        : "Quizzes could not be loaded. Please try again.";
+      quizFeedStatusIsError = true;
+    } else {
+      const result = normalizeQuizRecords(data);
+      studentQuizzes = result.quizzes;
+      writeQuizCache(studentQuizzes);
+      quizFeedStatusMessage = result.invalidCount
+        ? `${result.invalidCount} quiz${result.invalidCount === 1 ? " was" : "zes were"} skipped because the question data is incomplete.`
+        : "";
+      quizFeedStatusIsError = result.invalidCount > 0;
+    }
+  } catch (error) {
+    console.error("Unable to load published quizzes.", error);
+    studentQuizzes = readQuizCache();
+    quizFeedStatusMessage = studentQuizzes.length
+      ? "Showing saved quizzes. Refresh when your connection is restored."
+      : "Quizzes could not be loaded. Please try again.";
+    quizFeedStatusIsError = true;
+  } finally {
+    quizFeedRequestPending = false;
+    if (refreshButton) refreshButton.disabled = false;
+    renderQuizFeed();
+  }
+}
+
+function startQuiz(quizId) {
+  const quiz = studentQuizzes.find((item) => item.id === String(quizId));
+  if (!quiz) return;
+  activeQuiz = quiz;
+  activeQuizQuestionIndex = 0;
+  activeQuizSelections = new Array(quiz.questions.length).fill(null);
+  document.getElementById("quiz-feed-view").hidden = true;
+  document.getElementById("quiz-results-view").hidden = true;
+  document.getElementById("quiz-player-view").hidden = false;
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  if (!activeQuiz) return;
+  const question = activeQuiz.questions[activeQuizQuestionIndex];
+  const selectedIndex = activeQuizSelections[activeQuizQuestionIndex];
+  const questionCard = document.getElementById("quiz-question-card");
+  const explanation = document.getElementById("quiz-explanation");
+  const nextButton = document.getElementById("quiz-next");
+  const progress = document.getElementById("quiz-progress");
+
+  document.getElementById("quiz-progress-label").textContent =
+    `Question ${activeQuizQuestionIndex + 1} of ${activeQuiz.questions.length}`;
+  progress.max = activeQuiz.questions.length;
+  progress.value = activeQuizQuestionIndex + 1;
+
+  const prompt = document.createElement("h3");
+  prompt.className = "quiz-question-prompt";
+  prompt.textContent = question.prompt;
+  const options = document.createElement("div");
+  options.className = "quiz-options";
+  question.options.forEach((option, index) => {
+    const button = document.createElement("button");
+    const label = document.createElement("span");
+    const text = document.createElement("span");
+    button.type = "button";
+    button.className = "quiz-option-button";
+    button.disabled = selectedIndex !== null;
+    button.setAttribute("aria-pressed", String(selectedIndex === index));
+    label.className = "quiz-option-label";
+    label.textContent = "ABCD"[index];
+    text.className = "quiz-option-text";
+    text.textContent = option.text;
+    if (selectedIndex !== null && index === question.correctIndex) button.classList.add("is-correct");
+    else if (selectedIndex === index) button.classList.add("is-incorrect");
+    button.append(label, text);
+    button.addEventListener("click", () => selectQuizAnswer(index));
+    options.append(button);
+  });
+  questionCard.replaceChildren(prompt, options);
+
+  explanation.hidden = selectedIndex === null;
+  explanation.classList.toggle("is-correct", selectedIndex === question.correctIndex);
+  if (selectedIndex !== null) {
+    const heading = document.createElement("h4");
+    const detail = document.createElement("p");
+    heading.textContent = selectedIndex === question.correctIndex ? "Correct!" : "Not quite";
+    detail.textContent = question.explanation || "No explanation was provided for this question.";
+    explanation.replaceChildren(heading, detail);
+  } else {
+    explanation.replaceChildren();
+  }
+
+  nextButton.hidden = selectedIndex === null;
+  nextButton.textContent = activeQuizQuestionIndex === activeQuiz.questions.length - 1
+    ? "See Results"
+    : "Next Question \u2192";
+}
+
+function selectQuizAnswer(optionIndex) {
+  if (!activeQuiz || activeQuizSelections[activeQuizQuestionIndex] !== null) return;
+  activeQuizSelections[activeQuizQuestionIndex] = optionIndex;
+  renderQuizQuestion();
+}
+
+function showQuizResults() {
+  if (!activeQuiz) return;
+  const score = activeQuizSelections.reduce(
+    (total, selectedIndex, index) => total + Number(selectedIndex === activeQuiz.questions[index].correctIndex),
+    0
+  );
+  const total = activeQuiz.questions.length;
+  const wrongQuestions = activeQuiz.questions
+    .map((question, index) => ({ question, selectedIndex: activeQuizSelections[index], questionNumber: index + 1 }))
+    .filter((entry) => entry.selectedIndex !== entry.question.correctIndex);
+  const reviewList = document.getElementById("quiz-review-list");
+  document.getElementById("quiz-score").textContent = `${score} / ${total}`;
+  document.getElementById("quiz-percentage").textContent = `${Math.round((score / total) * 100)}%`;
+  document.getElementById("quiz-perfect-score").hidden = wrongQuestions.length > 0;
+  reviewList.replaceChildren(...wrongQuestions.map(({ question, selectedIndex, questionNumber }) => {
+    const item = document.createElement("li");
+    const prompt = document.createElement("h5");
+    const selected = document.createElement("p");
+    const correct = document.createElement("p");
+    const explanation = document.createElement("p");
+    item.className = "quiz-review-item";
+    prompt.textContent = `${questionNumber}. ${question.prompt}`;
+    selected.className = "quiz-review-your-answer";
+    selected.textContent = `Your answer: ${question.options[selectedIndex]?.text || "No answer"}`;
+    correct.className = "quiz-review-correct-answer";
+    correct.textContent = `Correct answer: ${question.options[question.correctIndex].label}. ${question.options[question.correctIndex].text}`;
+    explanation.className = "quiz-review-explanation";
+    explanation.textContent = question.explanation || "No explanation was provided.";
+    item.append(prompt, selected, correct, explanation);
+    return item;
+  }));
+  document.getElementById("quiz-player-view").hidden = true;
+  document.getElementById("quiz-results-view").hidden = false;
+}
+
+function returnToQuizFeed() {
+  activeQuiz = null;
+  activeQuizSelections = [];
+  document.getElementById("quiz-player-view").hidden = true;
+  document.getElementById("quiz-results-view").hidden = true;
+  document.getElementById("quiz-feed-view").hidden = false;
+}
+
 async function persistPortalNotice({ noticeId = null, isActive, noticeText = null, targetAt = null }) {
   if (!isAdmin || String(activeSession?.role || "").toLowerCase() !== "admin" || !activeSession) {
     throw new Error("Only an administrator can manage portal notices.");
@@ -1944,7 +2660,7 @@ async function postReply(questionId, replyInput, replyButton) {
   if (!answerText || !activeSession || !isLoggedIn) return;
 
   if (replyButton) replyButton.disabled = true;
-  const { data: insertedAnswers, error } = await supabaseClient
+  const { error } = await supabaseClient
     .from("answers")
     .insert({
       doubt_id: questionId,
@@ -1958,7 +2674,6 @@ async function postReply(questionId, replyInput, replyButton) {
     console.error("Unable to post reply.", error);
     window.alert(error.message || "Unable to post reply.");
   } else {
-    insertedAnswers?.forEach((answer) => locallyPostedAnswerIds.add(answer.id));
     replyInput.value = "";
     await fetchAnswersForQuestion(questionId);
   }
@@ -2084,6 +2799,8 @@ function renderNoteCard(note) {
   }
   actions.className = "note-card-actions";
   link.className = "note-card-link";
+  link.dataset.noteId = String(note.id ?? note.note_id ?? "");
+  link.dataset.noteTitle = String(note.title || "Untitled note");
   link.href = `https://docs.google.com/viewer?url=${encodeURIComponent(note.file_url)}&embedded=true`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -2520,6 +3237,7 @@ async function voteInPoll(poll, optionId, voteButton) {
       .insert({ poll_id: poll.poll_id, roll_number: String(rollNo), option_id: sanitizedOptionId });
     if (voteError) throw voteError;
     voteRecorded = true;
+    recordProfilePollVote(poll);
 
     const { data: option, error: optionError } = await supabaseClient
       .from("poll_options")
@@ -2540,17 +3258,6 @@ async function voteInPoll(poll, optionId, voteButton) {
     if (voteRecorded) await fetchPolls({ updateResultsOnly: true, pollId: poll.poll_id });
     else voteButton.disabled = false;
   }
-}
-
-function subscribeToPollChanges() {
-  if (realtimePollsChannel) return realtimePollsChannel;
-  realtimePollsChannel = supabaseClient
-    .channel("realtime-polls")
-    .on("postgres_changes", { event: "*", schema: "public", table: "poll_options" }, () => fetchPolls({ updateResultsOnly: true }))
-    .subscribe((status) => {
-      if (status === "CHANNEL_ERROR") console.error("Unable to subscribe to poll updates.");
-    });
-  return realtimePollsChannel;
 }
 
 function renderQuestionCard(item, feedName) {
@@ -2650,64 +3357,6 @@ async function fetchQuestions() {
   void checkForRecentQuestionReplies(questions);
 }
 
-function subscribeToQuestionChanges() {
-  if (realtimeQuestionsChannel) return realtimeQuestionsChannel;
-  realtimeQuestionsChannel = supabaseClient
-    .channel("realtime-questions")
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "questions" },
-      () => fetchQuestions()
-    )
-    .subscribe((status) => {
-      if (status === "CHANNEL_ERROR") {
-        console.error("Unable to subscribe to question updates.");
-      }
-    });
-  return realtimeQuestionsChannel;
-}
-
-function subscribeToAnswerChanges() {
-  if (realtimeAnswersChannel) return realtimeAnswersChannel;
-  realtimeAnswersChannel = supabaseClient
-    .channel("realtime-answers")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "answers" },
-      (payload) => {
-        const answerId = payload.new?.id;
-        if (payload.eventType === "INSERT" && answerId && locallyPostedAnswerIds.has(answerId)) {
-          locallyPostedAnswerIds.delete(answerId);
-          return;
-        }
-        if (payload.eventType === "INSERT" && payload.new) recordQuestionReplyNotification(payload.new);
-        const questionId = payload.new?.doubt_id || payload.old?.doubt_id;
-        if (questionId) void fetchAnswersForQuestion(questionId);
-      }
-    )
-    .subscribe((status) => {
-      if (status === "CHANNEL_ERROR") console.error("Unable to subscribe to answer updates.");
-    });
-  return realtimeAnswersChannel;
-}
-
-function subscribeToNoteChanges() {
-  if (realtimeNotesChannel) return realtimeNotesChannel;
-  realtimeNotesChannel = supabaseClient
-    .channel("realtime-notes")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "notes" },
-      () => {
-        void fetchNotes();
-      }
-    )
-    .subscribe((status) => {
-      if (status === "CHANNEL_ERROR") console.error("Unable to subscribe to note updates.");
-    });
-  return realtimeNotesChannel;
-}
-
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const submitButton = loginForm.querySelector("button[type='submit']");
@@ -2765,6 +3414,22 @@ if (passwordToggleButton && passwordInput) {
 const dashboardTabs = document.querySelectorAll(".dashboard-tab");
 const dashboardPanels = document.querySelectorAll(".dashboard-panel");
 
+function refreshDashboardPanel(panel) {
+  if (!activeSession) return;
+  if (panel === "home") {
+    void loadPortalNotice(false);
+    void fetchQuestions();
+  } else if (panel === "notes") {
+    void fetchNotes();
+  } else if (panel === "doubts") {
+    void fetchQuestions();
+  } else if (panel === "polls") {
+    void fetchPolls();
+  } else if (panel === "quizzes") {
+    void fetchQuizzes();
+  }
+}
+
 dashboardTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     const targetPanel = tab.dataset.panel;
@@ -2777,8 +3442,51 @@ dashboardTabs.forEach((tab) => {
     dashboardPanels.forEach((panel) => {
       panel.classList.toggle("is-active", panel.dataset.panel === targetPanel);
     });
+    refreshDashboardPanel(targetPanel);
   });
 });
+
+document.querySelectorAll(".admin-segment-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    if (tab.hash === "#admin-notices-content") void loadPortalNotice(true);
+  });
+});
+
+document.getElementById("quiz-refresh").addEventListener("click", () => {
+  void fetchQuizzes();
+});
+
+document.getElementById("quiz-subject-filters").addEventListener("click", (event) => {
+  const filter = event.target.closest("[data-quiz-subject]");
+  if (!filter) return;
+  activeQuizSubject = filter.dataset.quizSubject || "All";
+  renderQuizFeed();
+});
+
+document.getElementById("quiz-list").addEventListener("click", (event) => {
+  const startButton = event.target.closest("[data-quiz-id]");
+  if (startButton) startQuiz(startButton.dataset.quizId);
+});
+
+document.getElementById("quiz-exit").addEventListener("click", returnToQuizFeed);
+document.getElementById("quiz-next").addEventListener("click", () => {
+  if (!activeQuiz) return;
+  if (activeQuizQuestionIndex === activeQuiz.questions.length - 1) {
+    showQuizResults();
+    return;
+  }
+  activeQuizQuestionIndex += 1;
+  renderQuizQuestion();
+});
+document.getElementById("quiz-retake").addEventListener("click", () => {
+  if (!activeQuiz) return;
+  activeQuizQuestionIndex = 0;
+  activeQuizSelections = new Array(activeQuiz.questions.length).fill(null);
+  document.getElementById("quiz-results-view").hidden = true;
+  document.getElementById("quiz-player-view").hidden = false;
+  renderQuizQuestion();
+});
+document.getElementById("quiz-back-to-feed").addEventListener("click", returnToQuizFeed);
 
 document.querySelectorAll("[data-open-panel]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -2864,10 +3572,14 @@ async function performLogout() {
   activeSession = null;
   isAdmin = false;
   updateUIState(false);
-  clearPersistedSession();
+  const sessionCleared = clearPersistedSession();
   loginForm.reset();
   showMessage(loginMessage, "");
   showWelcomePage();
+  openLoginModal();
+  if (!sessionCleared) {
+    showMessage(loginMessage, "You are signed out, but saved sign-in data could not be fully cleared from this device.", true);
+  }
 }
 
 if (logoutButton) {
