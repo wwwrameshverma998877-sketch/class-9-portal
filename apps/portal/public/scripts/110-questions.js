@@ -31,7 +31,7 @@ function renderQuestionCard(item, feedName) {
   time.textContent = formatTimestamp(item.created_at || item.timestamp);
   question.textContent = item.question_text || item.question || "";
   answers.className = "answer-count";
-  answers.textContent = "ðŸ’¬ â€¦";
+  answers.textContent = "💬 …";
   badge.className = "question-subject-badge";
   badge.textContent = subject;
   division.className = "question-division-badge";

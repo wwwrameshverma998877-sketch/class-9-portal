@@ -17,7 +17,7 @@ if (passwordToggleButton && passwordInput) {
     passwordInput.type = isHidden ? "text" : "password";
     passwordToggleButton.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
     passwordToggleButton.setAttribute("aria-pressed", String(isHidden));
-    passwordToggleButton.innerHTML = isHidden ? '<span aria-hidden="true">ðŸ™ˆ</span>' : '<span aria-hidden="true">ðŸ‘</span>';
+    passwordToggleButton.innerHTML = isHidden ? '<span aria-hidden="true">🙈</span>' : '<span aria-hidden="true">👁</span>';
   });
 }
 
@@ -191,7 +191,7 @@ document.querySelectorAll(".accordion-toggle").forEach((toggleButton) => {
 
     const willExpand = !isExpanded;
     toggleButton.setAttribute("aria-expanded", String(willExpand));
-    toggleButton.querySelector(".accordion-plus").textContent = willExpand ? "âˆ’" : "+";
+    toggleButton.querySelector(".accordion-plus").textContent = willExpand ? "−" : "+";
     targetForm.classList.toggle("is-collapsed", !willExpand);
   });
 });

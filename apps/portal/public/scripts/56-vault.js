@@ -314,6 +314,41 @@ function getVaultMaterialType(fileUrl, blob) {
   return "";
 }
 
+function resolveVaultMaterialUrl(fileUrl) {
+  const value = String(fileUrl || "").trim();
+  if (!value) throw new Error("This material does not have a file available yet.");
+
+  if (/^[a-z][a-z\d+.-]*:/i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.protocol === "https:") return url;
+    } catch {}
+    throw new Error("The material file address is invalid.");
+  }
+  if (value.startsWith("//")) {
+    throw new Error("The material file address is invalid.");
+  }
+
+  const storageRoute = value.replace(/^\/+/, "");
+  if (/^storage\/v1\/object\/(?:public|sign|authenticated)\/study-material\/.+$/i.test(storageRoute)) {
+    return new URL(`/storage/v1/object/${storageRoute.slice("storage/v1/object/".length)}`, SUPABASE_PROJECT_URL);
+  }
+
+  const objectPath = storageRoute.replace(/^study-material\//i, "");
+  const segments = objectPath.split("/");
+  if (!objectPath || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error("The material file address is invalid.");
+  }
+  const encodedPath = segments.map((segment) => {
+    try {
+      return encodeURIComponent(decodeURIComponent(segment));
+    } catch (error) {
+      return encodeURIComponent(segment);
+    }
+  }).join("/");
+  return new URL(`/storage/v1/object/public/study-material/${encodedPath}`, SUPABASE_PROJECT_URL);
+}
+
 function loadVaultPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if (vaultPdfJsPromise) return vaultPdfJsPromise;
@@ -354,6 +389,7 @@ async function renderVaultPdf(blob, requestId) {
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     if (requestId !== vaultViewerRequestId) return;
+    setVaultViewerStatus(`Rendering page ${pageNumber} of ${pdf.numPages}...`);
     const page = await pdf.getPage(pageNumber);
     const baseViewport = page.getViewport({ scale: 1 });
     const content = document.getElementById("vault-material-content");
@@ -381,6 +417,7 @@ async function renderVaultPdf(blob, requestId) {
 async function loadVaultMaterial(itemId, studentId) {
   const requestId = ++vaultViewerRequestId;
   vaultViewerAbortController = new AbortController();
+  let renderingPdf = false;
   try {
     const client = getCoinClient();
     if (!client) throw new Error("Your student session could not be verified. Please sign in again.");
@@ -393,28 +430,28 @@ async function loadVaultMaterial(itemId, studentId) {
       throw new Error("This material does not have a file available yet.");
     }
 
-    let parsedUrl;
-    try {
-      parsedUrl = new URL(fileUrl);
-    } catch (error) {
-      throw new Error("The material file address is invalid.");
-    }
-    if (parsedUrl.protocol !== "https:") {
-      throw new Error("The material file address is invalid.");
-    }
+    const parsedUrl = resolveVaultMaterialUrl(fileUrl);
 
     const response = await fetch(parsedUrl.href, {
       mode: "cors",
       credentials: "omit",
       signal: vaultViewerAbortController.signal
     });
-    if (!response.ok) throw new Error("The material file could not be loaded.");
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("The material file is private or your account does not have permission to access it.");
+      }
+      if (response.status === 404) throw new Error("The material file could not be found in Study Vault storage.");
+      throw new Error(`The material file could not be loaded (storage returned ${response.status}).`);
+    }
     const blob = await response.blob();
     if (requestId !== vaultViewerRequestId || getVaultStudentIdentity()?.studentId !== studentId) return;
     const type = getVaultMaterialType(parsedUrl.href, blob);
     if (type === "application/pdf") {
       setVaultViewerStatus("Rendering PDF pages…");
+      renderingPdf = true;
       await renderVaultPdf(blob, requestId);
+      renderingPdf = false;
       if (requestId === vaultViewerRequestId) setVaultViewerStatus("");
     } else if (type.startsWith("image/")) {
       const image = document.createElement("img");
@@ -444,7 +481,12 @@ async function loadVaultMaterial(itemId, studentId) {
   } catch (error) {
     if (error?.name === "AbortError" || requestId !== vaultViewerRequestId) return;
     console.error("Unable to open Study Vault material.", error);
-    setVaultViewerStatus(error?.message || "The material could not be opened. Please try again.", true);
+    const message = error instanceof TypeError
+      ? "The material could not be loaded. Check its CORS and storage permissions, and confirm the file exists."
+      : renderingPdf
+        ? `The PDF could not be rendered. ${error?.message || "Please try another copy of the file."}`
+      : error?.message || "The material could not be opened. Please try again.";
+    setVaultViewerStatus(message, true);
   }
 }
 

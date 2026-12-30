@@ -119,8 +119,8 @@ async function fetchAnswersForQuestion(questionId) {
     }
     if (answerCount) {
       answerCount.textContent = answers.length
-        ? `ðŸ’¬ ${answers.length}`
-        : "ðŸ’¬ 0";
+        ? `💬 ${answers.length}`
+        : "💬 0";
     }
   });
   applyQuestionFilters();
@@ -186,7 +186,7 @@ function renderReplySection(body, question) {
   repliesHeading.textContent = "Replies";
   const loadingMessage = document.createElement("p");
   loadingMessage.className = "answers-empty";
-  loadingMessage.textContent = "Loading repliesâ€¦";
+  loadingMessage.textContent = "Loading replies…";
   answersList.appendChild(loadingMessage);
   replyForm.className = "reply-form";
   replyInput.type = "text";
@@ -196,7 +196,7 @@ function renderReplySection(body, question) {
   replyInput.disabled = !isLoggedIn;
   replyButton.className = "reply-button reply-submit button button-outline";
   replyButton.type = "submit";
-  replyButton.textContent = "âž¤";
+  replyButton.textContent = "➤";
   replyButton.setAttribute("aria-label", isLoggedIn ? "Send reply" : "Login to reply");
   replyButton.disabled = !isLoggedIn;
   replyButton.title = isLoggedIn ? "Post a reply" : "Log in to participate.";

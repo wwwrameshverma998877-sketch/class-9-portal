@@ -341,7 +341,7 @@ function renderProfileActivity() {
   if (!profileActivityLoaded) {
     const loading = document.createElement("p");
     loading.className = "profile-dialog-muted";
-    loading.textContent = "Loading your activityâ€¦";
+    loading.textContent = "Loading your activity…";
     content.appendChild(loading);
     return;
   }

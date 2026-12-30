@@ -79,7 +79,7 @@ function getQuizCorrectIndex(rawQuestion, options) {
 
 function normalizeQuizQuestion(rawQuestion) {
   if (!rawQuestion || typeof rawQuestion !== "object") return null;
-  const prompt = String(rawQuestion.question_text ?? rawQuestion.question ?? rawQuestion.prompt ?? rawQuestion.text ?? "").trim();
+  const prompt = String(rawQuestion.question_text ?? rawQuestion.question ?? rawQuestion.prompt ?? rawQuestion.text ?? rawQuestion.q ?? "").trim();
   const options = getQuizOptions(rawQuestion);
   const correctIndex = getQuizCorrectIndex(rawQuestion, options);
   if (!prompt || options.length !== 4 || options.some((option) => !option.text) || correctIndex < 0) return null;

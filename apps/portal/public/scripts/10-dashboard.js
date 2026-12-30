@@ -85,7 +85,7 @@ function updateUIState(loggedIn) {
   document.querySelectorAll(".reply-button, .reply-form input").forEach((control) => {
     control.disabled = !loggedIn;
     if (control.matches(".reply-button")) {
-      control.textContent = "âž¤";
+      control.textContent = "➤";
       control.setAttribute("aria-label", loggedIn ? "Send reply" : "Login to reply");
       control.title = loggedIn ? "Post a reply" : "Log in to participate.";
     } else {
@@ -324,7 +324,7 @@ function renderUser(session) {
   if (nameElement) nameElement.textContent = session.name;
   if (rollElement) rollElement.textContent = isAdmin
     ? "Portal administrator"
-    : `Roll no ${getRollNo(session)} Â· ${session.division || "Division not set"}`;
+    : `Roll no ${getRollNo(session)} · ${session.division || "Division not set"}`;
   if (welcomeElement) welcomeElement.textContent = session.name.split(" ")[0];
   if (avatarElement) avatarElement.textContent = session.name.charAt(0).toUpperCase();
   if (profileName) profileName.textContent = session.name || "Student";
