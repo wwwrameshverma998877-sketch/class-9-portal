@@ -20,25 +20,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
 </head>
-<body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
+<body class="min-h-screen bg-[var(--canvas)] font-sans text-[var(--text)] antialiased">
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
 
-  <main id="welcome-page" class="welcome-page">
+  <main id="welcome-page" class="welcome-page relative">
     <header class="topbar welcome-topbar">
-      <a class="wordmark" href="#welcome" aria-label="Northstar home"><span>N</span> northstar</a>
-      <a id="open-login-button" class="nav-login-link" href="#login" aria-label="Open login form">Login</a>
+      <a class="wordmark inline-flex items-center" href="#welcome" aria-label="Northstar home"><span>N</span> northstar</a>
+      <a id="open-login-button" class="nav-login-link rounded-full border border-[var(--line)] px-4 py-2" href="#login" aria-label="Open login form">Login</a>
     </header>
     <section id="welcome" class="welcome-hero">
       <p class="eyebrow">Class 9 Study Portal</p>
       <h1>Welcome to<br><span>Northstar.</span></h1>
       <p>One place to find class notes, ask questions, and learn with your classmates.</p>
-      <button id="welcome-login-button" class="button button-primary" type="button">Login to Portal <span aria-hidden="true">&#8594;</span></button>
+      <button id="welcome-login-button" class="button button-primary inline-flex items-center" type="button">Login to Portal <span aria-hidden="true">&#8594;</span></button>
     </section>
     <section class="welcome-features" aria-label="Portal features">
-        <article>
+        <article class="transition duration-200 hover:-translate-y-1">
           <span class="feature-index">01</span>
           <div class="feature-title">
             <span class="feature-icon" aria-hidden="true">📘</span>
@@ -46,7 +45,7 @@
           </div>
           <p>Browse and share subject notes and PDFs.</p>
         </article>
-        <article>
+        <article class="transition duration-200 hover:-translate-y-1">
           <span class="feature-index">02</span>
           <div class="feature-title">
             <span class="feature-icon" aria-hidden="true">💬</span>
@@ -54,7 +53,7 @@
           </div>
           <p>Ask doubts and learn from classmate replies.</p>
         </article>
-        <article>
+        <article class="transition duration-200 hover:-translate-y-1">
           <span class="feature-index">03</span>
           <div class="feature-title">
             <span class="feature-icon" aria-hidden="true">📊</span>
@@ -147,7 +146,7 @@
     </div>
   </div>
 
-  <main id="app-view" class="app-shell" hidden>
+  <main id="app-view" class="app-shell min-h-screen" hidden>
     <header class="topbar app-topbar">
       <a class="wordmark" href="#top" aria-label="Northstar home">
         <span class="northstar-emblem" aria-hidden="true">
@@ -165,6 +164,9 @@
           <span id="header-class">Roll no 1</span>
         </div>
         <div id="header-avatar" class="avatar" aria-hidden="true">S</div>
+        <span id="header-coin-wallet" class="coin-header-wallet" role="status" aria-label="Northstar Coin balance" hidden>
+          <span aria-hidden="true">🪙</span><strong id="header-coin-balance">0</strong><small>NC</small>
+        </span>
         <div id="notification-center" class="notification-center">
           <button id="notification-bell" class="notification-bell" type="button" aria-label="Notifications" aria-controls="notification-popover" aria-expanded="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -283,25 +285,33 @@
       </section>
 
       <nav class="dashboard-tabs" aria-label="Main sections">
-        <button class="dashboard-tab is-active" type="button" data-panel="home" aria-selected="true">
+        <button class="dashboard-tab is-active transition active:scale-95" type="button" data-panel="home" aria-selected="true">
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           <span class="tab-label">Home</span>
         </button>
-        <button class="dashboard-tab" type="button" data-panel="notes" aria-selected="false">
+        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="notes" aria-selected="false">
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h11.5A2.5 2.5 0 0 1 19 6v14H7a3 3 0 0 1-3-3V5.5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 7h7M8 11h7M8 15h5M7 20c-1.7 0-3-1.3-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <span class="tab-label">Notes</span>
         </button>
-        <button class="dashboard-tab" type="button" data-panel="doubts" aria-selected="false">
+        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="vault" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 7h7M9 11h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <span class="tab-label">Vault</span>
+        </button>
+        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="doubts" aria-selected="false">
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2v-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <span class="tab-label">Q&amp;A</span>
         </button>
-        <button class="dashboard-tab" type="button" data-panel="polls" aria-selected="false">
+        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="polls" aria-selected="false">
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20V12M10 20V5M16 20V9M22 20V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
           <span class="tab-label">Polls</span>
         </button>
-        <button class="dashboard-tab" type="button" data-panel="quizzes" aria-selected="false">
+        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="quizzes" aria-selected="false">
           <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 7h7M9 11h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <span class="tab-label">Quizzes</span>
+        </button>
+        <button id="admin-route-tab" class="dashboard-tab transition active:scale-95" type="button" data-panel="admin" data-route-path="/admin" aria-selected="false" hidden>
+          <span class="tab-icon" aria-hidden="true"><span aria-hidden="true">⚙</span></span>
+          <span class="tab-label">Admin</span>
         </button>
       </nav>
 
@@ -489,6 +499,19 @@
           </div>
           <div class="progress-orbit" aria-label="Weekly study progress: 68 percent">
             <div class="progress-inner"><strong>68%</strong><span>weekly focus</span></div>
+          </div>
+        </section>
+        <section id="home-coin-wallet" class="coin-home-wallet" aria-label="Northstar Coins" hidden>
+          <div class="coin-home-summary">
+            <span class="coin-home-icon" aria-hidden="true">🪙</span>
+            <div>
+              <p class="eyebrow">Northstar Coins</p>
+              <p class="coin-home-balance"><strong id="home-coin-balance">0</strong> coins</p>
+            </div>
+          </div>
+          <div class="coin-checkin-action">
+            <button id="coin-checkin-button" class="button button-outline" type="button" disabled>Loading coins…</button>
+            <p id="coin-checkin-status" role="status" aria-live="polite">Loading your coin balance.</p>
           </div>
         </section>
         <section class="section-block home-questions-section" aria-labelledby="home-questions-title">
@@ -704,9 +727,41 @@
           </section>
         </section>
       </div>
+      <div class="dashboard-panel" data-panel="vault">
+        <section class="section-block vault-section" aria-labelledby="vault-title">
+          <div class="section-heading vault-heading">
+            <div>
+              <p class="eyebrow">Curated for your next study session</p>
+              <h3 id="vault-title">Study Vault</h3>
+            </div>
+            <button id="vault-refresh" class="button button-outline" type="button">Refresh</button>
+          </div>
+          <p class="vault-intro">Unlock focused study materials with your Northstar Coins.</p>
+          <div id="vault-subject-filters" class="vault-subject-filters" role="group" aria-label="Filter study materials by subject"></div>
+          <p id="vault-status" class="vault-status" role="status" aria-live="polite">Study Vault materials will appear here.</p>
+          <div id="vault-list" class="vault-list" aria-live="polite"></div>
+        </section>
+      </div>
     </div>
     <footer class="footer">Northstar Study Portal <span>&middot;</span> Built for curious minds</footer>
   </main>
+  <dialog id="vault-material-dialog" class="vault-viewer-modal" aria-modal="true" aria-labelledby="vault-material-title" aria-describedby="vault-material-description">
+    <div class="vault-viewer-shell">
+      <header class="vault-viewer-header">
+        <div class="vault-viewer-heading">
+          <p id="vault-material-subject" class="eyebrow"></p>
+          <h2 id="vault-material-title"></h2>
+          <p id="vault-material-description"></p>
+        </div>
+        <button id="vault-material-close" class="vault-viewer-close button button-outline" type="button" aria-label="Close material viewer" autofocus>Close</button>
+      </header>
+      <main id="vault-material-content" class="vault-viewer-content" aria-label="Study material">
+        <p id="vault-material-status" class="vault-viewer-status" role="status" aria-live="polite"></p>
+        <div id="vault-material-media" class="vault-viewer-media"></div>
+      </main>
+      <div id="vault-material-watermark" class="vault-viewer-watermark" aria-hidden="true"></div>
+    </div>
+  </dialog>
   <div id="notification-permission-modal" class="notification-permission-modal" role="dialog" aria-modal="true" aria-labelledby="notification-permission-title" aria-describedby="notification-permission-description" tabindex="-1" hidden>
     <section class="notification-permission-card">
       <div class="notification-permission-icon" aria-hidden="true">
@@ -721,8 +776,8 @@
       </div>
     </section>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=10"></script>
+  <div id="coin-toast" class="coin-toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/src/main.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

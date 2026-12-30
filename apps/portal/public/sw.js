@@ -1,11 +1,31 @@
-const CACHE_NAME = "northstar-static-v10";
+const CACHE_NAME = "northstar-static-v17";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/style.css?v=8",
-  "/script.js?v=10",
+  "/privacy.html",
+  "/terms.html",
+  "/assets/portal.css",
+  "/assets/portal.js",
   "/manifest.json",
-  "/assets/icon.png"
+  "/assets/icon.png",
+  "/scripts/00-state.js",
+  "/scripts/10-dashboard.js",
+  "/scripts/20-profile.js",
+  "/scripts/30-notifications.js",
+  "/scripts/40-session.js",
+  "/scripts/50-notices.js",
+  "/scripts/51-notice-sync.js",
+  "/scripts/55-coins.js",
+  "/scripts/56-vault.js",
+  "/scripts/60-quizzes.js",
+  "/scripts/70-accounts.js",
+  "/scripts/80-answers.js",
+  "/scripts/90-notes.js",
+  "/scripts/100-polls.js",
+  "/scripts/110-questions.js",
+  "/scripts/120-navigation.js",
+  "/scripts/130-forms.js",
+  "/scripts/140-bootstrap.js"
 ];
 
 self.addEventListener("install", (event) => {

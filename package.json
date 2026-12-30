@@ -1,0 +1,19 @@
+{
+  "name": "northstar-class9",
+  "private": true,
+  "workspaces": [
+    "apps/portal"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @northstar/portal",
+    "build": "npm run build --workspace @northstar/portal",
+    "preview": "npm run preview --workspace @northstar/portal",
+    "android:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/cli": "^8.6.0",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/push-notifications": "^8.1.3"
+  }
+}

@@ -4,6 +4,7 @@
 android/
 .gradle/
 build/
+**/dist/
 
 # Node & environment files
 node_modules/

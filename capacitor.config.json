@@ -1,0 +1,9 @@
+{
+  "appId": "com.northstar.class9",
+  "appName": "Northstar",
+  "webDir": "apps/portal/dist",
+  "server": {
+    "url": "https://class-9-portal.vercel.app",
+    "cleartext": true
+  }
+}
