@@ -1,3 +1,36 @@
+const DEFAULT_WEEKLY_FOCUS_TARGET_PERCENT = 68;
+let weeklyFocusTargetPercent = DEFAULT_WEEKLY_FOCUS_TARGET_PERCENT;
+
+function normalizeWeeklyFocusTargetPercent(value) {
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) {
+    return DEFAULT_WEEKLY_FOCUS_TARGET_PERCENT;
+  }
+  if (typeof value !== "number" && typeof value !== "string") {
+    return DEFAULT_WEEKLY_FOCUS_TARGET_PERCENT;
+  }
+
+  const percent = Number(value);
+  return Number.isFinite(percent) && percent >= 0 && percent <= 100
+    ? percent
+    : DEFAULT_WEEKLY_FOCUS_TARGET_PERCENT;
+}
+
+async function loadWeeklyFocusTarget() {
+  try {
+    const { data, error } = await supabaseClient
+      .from("portal_settings")
+      .select("key, value_numeric")
+      .eq("key", "target_percent")
+      .maybeSingle();
+    if (error || !data) return;
+
+    weeklyFocusTargetPercent = normalizeWeeklyFocusTargetPercent(data.value_numeric);
+    renderFocusScore();
+  } catch (error) {
+    // Keep the dashboard's default target when settings are unavailable.
+  }
+}
+
 function getFocusActivityMap() {
   try {
     const raw = localStorage.getItem(FOCUS_ACTIVITY_KEY);
@@ -66,15 +99,8 @@ function renderFocusScore() {
   const orbit = document.querySelector(".progress-orbit .progress-inner");
   if (!orbit) return;
 
-  const score = calculateStudentFocusScore();
-  let label = "steady focus";
-  if (score >= 80) label = "strong focus";
-  else if (score >= 60) label = "steady focus";
-  else if (score >= 40) label = "building focus";
-  else label = "needs reset";
-
-  orbit.innerHTML = `<strong>${score}%</strong><span>${label}</span>`;
-  orbit.setAttribute("aria-label", `Personal focus score: ${score} percent`);
+  orbit.innerHTML = `<strong>${weeklyFocusTargetPercent}%</strong><span>weekly focus</span>`;
+  orbit.setAttribute("aria-label", `Weekly study progress: ${weeklyFocusTargetPercent} percent`);
 }
 
 function updateUIState(loggedIn) {

@@ -56,6 +56,7 @@ async function initializeApp() {
 initializePollCreator();
 
 function bootstrapPortal() {
+  void loadWeeklyFocusTarget();
   initializePortalNoticeSync();
   initializeNotificationCenter();
   initializeNotificationPermissionPrompt();
