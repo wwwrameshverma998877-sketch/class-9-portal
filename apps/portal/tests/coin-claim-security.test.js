@@ -14,6 +14,7 @@ const questionClient = readFileSync(new URL("../public/scripts/130-forms.js", im
 const notesClient = readFileSync(new URL("../public/scripts/30-notifications.js", import.meta.url), "utf8");
 const dailyClaim = migration.match(/CREATE OR REPLACE FUNCTION public\.claim_daily_checkin\(\)[\s\S]*?\n\$\$;/)?.[0];
 const quizClaim = migration.match(/CREATE OR REPLACE FUNCTION public\.claim_quiz_reward\(p_quiz_id uuid, p_answers jsonb\)[\s\S]*?\n\$\$;/)?.[0];
+const quizCorrectIndex = migration.match(/CREATE OR REPLACE FUNCTION public\.northstar_coin_quiz_correct_index\(p_question jsonb\)[\s\S]*?\n\$\$;/)?.[0];
 const grantHelper = migration.match(/CREATE OR REPLACE FUNCTION public\.northstar_coin_grant_reward\([\s\S]*?\n\$\$;/)?.[0];
 
 test("coin activity dates are fixed to India time and client timezone headers are unused", () => {
@@ -42,7 +43,39 @@ test("quiz reward validates persisted questions and answer indices before calcul
   assert.match(quizClaim, /score := score \+ 1/);
   assert.match(quizClaim, /score::numeric \/ question_count >= 0\.8/);
   assert.match(quizClaim, /northstar_coin_grant_reward\(\s*credential, 15, 'quiz_completion'/);
-  assert.match(migration, /lower\(btrim\(public\.northstar_coin_option_text\(normalized_options -> option_index\)\)\) = lower\(answer_text\)/);
+  assert.match(quizCorrectIndex || "", /regexp_replace\([\s\S]*?\[\[:space:\]\]/);
+  assert.match(quizCorrectIndex || "", /lower\(answer_text\)/);
+});
+
+test("quiz scoring mirrors normalized option schemas and zero-based correct indices", () => {
+  assert.ok(quizCorrectIndex, "persisted quiz answer normalizer exists");
+  assert.equal(
+    quizCorrectIndex.split("'^[[:space:]]+|[[:space:]]+$'").length - 1,
+    4,
+    "prompt, options, answer key, and option comparison trim whitespace"
+  );
+  assert.match(quizCorrectIndex, /answer_text ~\* '\^\(option\\s\*\)\?\(\[a-d\]\)/);
+  assert.match(quizCorrectIndex, /answer_text ~ '\^\[1-4\]\$'/);
+  for (const field of [
+    "'options'",
+    "'choices'",
+    "'option_a'",
+    "'option1'",
+    "'correctIndex'",
+    "'correct_index'",
+    "'correct_answer_index'",
+    "'correct_option_index'",
+    "'correct_answer'",
+    "'correctAnswer'",
+    "'correct_option'",
+    "'answer_key'",
+    "'answer'"
+  ]) {
+    assert.ok(quizCorrectIndex.includes(field), `${field} remains supported`);
+  }
+  assert.match(quizCorrectIndex, /jsonb_typeof\(answer_value\) = 'number'/);
+  assert.match(quizCorrectIndex, /explicit_number = trunc\(explicit_number\) AND explicit_number BETWEEN 0 AND 3/);
+  assert.match(quizClaim || "", /p_answers ->> answer_index\)::integer = correct_index/);
 });
 
 test("poll and QA rewards bind source rows to the validated student identity", () => {

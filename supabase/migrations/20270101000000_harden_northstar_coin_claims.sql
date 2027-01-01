@@ -202,7 +202,12 @@ BEGIN
     p_question ->> 'text',
     p_question ->> 'q'
   );
-  IF prompt_text IS NULL OR btrim(prompt_text) = '' THEN
+  IF prompt_text IS NULL OR regexp_replace(
+    prompt_text,
+    '^[[:space:]]+|[[:space:]]+$',
+    '',
+    'g'
+  ) = '' THEN
     RETURN -1;
   END IF;
 
@@ -234,8 +239,13 @@ BEGIN
 
   FOR option_index IN 0..3 LOOP
     option_value := normalized_options -> option_index;
-    option_text := public.northstar_coin_option_text(option_value);
-    IF btrim(option_text) = '' THEN
+    option_text := regexp_replace(
+      public.northstar_coin_option_text(option_value),
+      '^[[:space:]]+|[[:space:]]+$',
+      '',
+      'g'
+    );
+    IF option_text = '' THEN
       RETURN -1;
     END IF;
 
@@ -322,7 +332,12 @@ BEGIN
     RETURN -1;
   END IF;
 
-  answer_text := btrim(coalesce(answer_value #>> '{}', ''));
+  answer_text := regexp_replace(
+    coalesce(answer_value #>> '{}', ''),
+    '^[[:space:]]+|[[:space:]]+$',
+    '',
+    'g'
+  );
   IF answer_text ~* '^(option\s*)?([a-d])([\s).:-]|$)' THEN
     IF answer_text ~* '^option\s*' THEN
       letter := upper(substring(answer_text from '^option\s*([a-d])'));
@@ -336,7 +351,12 @@ BEGIN
   END IF;
 
   FOR option_index IN 0..3 LOOP
-    IF lower(btrim(public.northstar_coin_option_text(normalized_options -> option_index))) = lower(answer_text) THEN
+    IF lower(regexp_replace(
+      public.northstar_coin_option_text(normalized_options -> option_index),
+      '^[[:space:]]+|[[:space:]]+$',
+      '',
+      'g'
+    )) = lower(answer_text) THEN
       RETURN option_index;
     END IF;
   END LOOP;
