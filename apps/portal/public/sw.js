@@ -1,4 +1,4 @@
-const CACHE_NAME = "northstar-static-v20";
+const CACHE_NAME = "northstar-static-v21";
 const APP_SHELL = [
   "/",
   "/index.html",

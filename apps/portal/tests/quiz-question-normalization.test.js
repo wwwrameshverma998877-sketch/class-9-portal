@@ -64,3 +64,27 @@ test("keeps existing question, choice, answer, and explanation aliases", () => {
     assert.equal(result.explanation, "Existing explanation");
   }
 });
+
+test("interprets numeric answers as zero-based option indices", () => {
+  for (const answer of [0, 1, 2, 3]) {
+    const result = normalizeQuizQuestion({
+      question: "Choose an option",
+      options: ["One", "Two", "Three", "Four"],
+      answer
+    });
+
+    assert.equal(result.correctIndex, answer);
+  }
+});
+
+test("rejects numeric answers outside the zero-based option range", () => {
+  for (const answer of [4, -1, 1.5, Number.NaN]) {
+    const result = normalizeQuizQuestion({
+      question: "Choose an option",
+      options: ["One", "Two", "Three", "Four"],
+      answer
+    });
+
+    assert.equal(result, null, `answer ${String(answer)} is invalid`);
+  }
+});

@@ -65,9 +65,8 @@ function getQuizCorrectIndex(rawQuestion, options) {
     }
     answer = answer.label ?? answer.text ?? answer.value;
   }
-  if (typeof answer === "number" && Number.isInteger(answer)) {
-    if (answer === 0) return 0;
-    if (answer > 0 && answer <= options.length) return answer - 1;
+  if (typeof answer === "number") {
+    return Number.isInteger(answer) && answer >= 0 && answer < options.length ? answer : -1;
   }
 
   const answerText = String(answer ?? "").trim();
