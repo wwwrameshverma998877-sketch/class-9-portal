@@ -556,7 +556,7 @@ function initializeProfileNoteTracking() {
       recordProfileNoteView(noteLink.dataset.noteId, noteLink.dataset.noteTitle);
       const studentId = getCoinStudentId();
       if (studentId && noteLink.dataset.noteId) {
-        void awardCoins(studentId, 2, "note_open", noteLink.dataset.noteId, 5).catch(handleCoinAwardError);
+        void awardCoins(studentId, "note_open", noteLink.dataset.noteId).catch(handleCoinAwardError);
       }
     }
   });

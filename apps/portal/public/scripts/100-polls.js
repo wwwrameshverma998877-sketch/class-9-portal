@@ -336,13 +336,18 @@ async function voteInPoll(poll, optionId, voteButton) {
 
     const { error: voteError } = await supabaseClient
       .from("poll_votes")
-      .insert({ poll_id: poll.poll_id, roll_number: String(rollNo), option_id: sanitizedOptionId });
+      .insert({
+        poll_id: poll.poll_id,
+        roll_number: String(rollNo),
+        option_id: sanitizedOptionId,
+        coin_owner_division: String(activeSession.division || "").trim()
+      });
     if (voteError) throw voteError;
     voteRecorded = true;
     recordProfilePollVote(poll);
     const studentId = getCoinStudentId();
     if (studentId) {
-      void awardCoins(studentId, 3, "poll_vote", poll.poll_id).catch(handleCoinAwardError);
+      void awardCoins(studentId, "poll_vote", poll.poll_id).catch(handleCoinAwardError);
     }
 
     const { data: option, error: optionError } = await supabaseClient

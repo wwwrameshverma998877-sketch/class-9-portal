@@ -7,16 +7,6 @@ let coinClient = null;
 let coinClientIdentity = "";
 let coinToastTimer = null;
 
-const COIN_REWARD_RULES = {
-  daily_checkin: { amount: 10, dailyCap: 1 },
-  quiz_completion: { amount: 15 },
-  quiz_mastery: { amount: 10 },
-  answer: { amount: 8, dailyCap: 3 },
-  question: { amount: 5, dailyCap: 2 },
-  poll_vote: { amount: 3 },
-  note_open: { amount: 2, dailyCap: 5 }
-};
-
 function getCoinStudentId(session = activeSession) {
   if (!session || String(session.role || "").toLowerCase() !== "student") return "";
   const division = String(session.division || "").trim();
@@ -34,23 +24,20 @@ function getCoinIdentity(session = activeSession) {
 }
 
 function getCoinLocalDate() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
-
-function getCoinTimeZone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
-  } catch (error) {
-    return "Asia/Kolkata";
-  }
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function getCoinClient() {
   const identity = getCoinIdentity();
   if (!identity || !isLoggedIn || isAdmin) return null;
-  const timeZone = getCoinTimeZone();
-  const key = `${identity.division}\u0000${identity.rollNumber}\u0000${identity.deviceToken}\u0000${timeZone}`;
+  const key = `${identity.division}\u0000${identity.rollNumber}\u0000${identity.deviceToken}`;
   if (coinClient && coinClientIdentity === key) return coinClient;
 
   coinClient = supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
@@ -64,8 +51,7 @@ function getCoinClient() {
       headers: {
         "x-northstar-division": identity.division,
         "x-northstar-roll-number": identity.rollNumber,
-        "x-northstar-device-token": identity.deviceToken,
-        "x-northstar-timezone": timeZone
+        "x-northstar-device-token": identity.deviceToken
       }
     }
   });
@@ -180,65 +166,45 @@ async function refreshCoinWallet() {
   }
 }
 
-async function awardCoins(studentId, amount, reason, refId, dailyCap) {
+async function awardCoins(studentId, reason, refId, answers) {
   const identity = getCoinIdentity();
   const client = getCoinClient();
-  const rule = COIN_REWARD_RULES[reason];
-  const today = getCoinLocalDate();
   const expectedStudentId = getCoinStudentId();
   if (!identity || !client || !expectedStudentId || studentId !== expectedStudentId) {
     throw new Error("Please sign in as a student before earning coins.");
   }
-  if (!rule || Number(amount) !== rule.amount || !String(refId || "").trim()) {
+  const reference = String(refId ?? "").trim();
+  const rpcClaims = {
+    daily_checkin: ["claim_daily_checkin", {}],
+    quiz: ["claim_quiz_reward", { p_quiz_id: reference, p_answers: answers }],
+    answer: ["claim_answer_reward", { p_answer_id: reference }],
+    question: ["claim_question_reward", { p_question_id: reference }],
+    poll_vote: ["claim_poll_vote_reward", { p_poll_id: reference }],
+    note_open: ["claim_note_open_reward", { p_note_id: reference }]
+  };
+  const claim = rpcClaims[reason];
+  if (!claim || (reason !== "daily_checkin" && !reference)
+      || (reason === "quiz" && !Array.isArray(answers))) {
     throw new Error("This coin reward is invalid.");
   }
-  const effectiveDailyCap = dailyCap ?? rule.dailyCap;
-  if (rule.dailyCap && effectiveDailyCap !== rule.dailyCap) {
-    throw new Error("This coin reward has an invalid daily limit.");
-  }
-
-  let priorRewardsQuery = client
-    .from("coin_transactions")
-    .select("id, ref_id")
-    .eq("division", identity.division)
-    .eq("roll_number", identity.rollNumber)
-    .eq("reason", reason);
-  if (effectiveDailyCap) {
-    priorRewardsQuery = priorRewardsQuery.eq("activity_date", today);
-  } else {
-    priorRewardsQuery = priorRewardsQuery.eq("ref_id", String(refId)).limit(1);
-  }
-  const { data: priorRewards, error: lookupError } = await priorRewardsQuery;
-  if (lookupError) throw lookupError;
-  const previousRewards = priorRewards || [];
-  if (previousRewards.some((reward) => String(reward.ref_id) === String(refId))) {
-    return { awarded: false, reason: "already-awarded" };
-  }
-  if (effectiveDailyCap && previousRewards.length >= effectiveDailyCap) {
-    return { awarded: false, reason: "daily-cap-reached" };
-  }
-
-  const { data: transaction, error: insertError } = await client
-    .from("coin_transactions")
-    .insert({
-      division: identity.division,
-      roll_number: identity.rollNumber,
-      amount,
-      reason,
-      ref_id: String(refId),
-      activity_date: today
-    })
-    .select("id, amount")
-    .single();
-  if (insertError) {
-    if (insertError.code === "23505" || insertError.code === "23514") {
+  const { data, error } = await client.rpc(claim[0], claim[1]);
+  if (error) {
+    if (error.code === "23505" || error.code === "23514") {
       return { awarded: false, reason: "already-awarded-or-capped" };
     }
-    throw insertError;
+    throw error;
   }
+  const result = data && typeof data === "object" ? data : {};
+  const awarded = reason === "quiz"
+    ? Boolean(result.completion_awarded || result.mastery_awarded)
+    : Boolean(result.awarded);
+  if (!awarded) return { awarded: false, reason: result.status || "already-awarded" };
+  const amount = reason === "quiz"
+    ? (result.completion_awarded ? 15 : 0) + (result.mastery_awarded ? 10 : 0)
+    : Number(result.amount || (reason === "daily_checkin" ? 10 : 0));
 
   if (getCoinStudentId() !== studentId) {
-    return { awarded: true, amount: Number(transaction.amount) };
+    return { awarded: true, amount };
   }
   try {
     await refreshCoinWallet();
@@ -246,9 +212,9 @@ async function awardCoins(studentId, amount, reason, refId, dailyCap) {
     console.error("Coin reward was saved, but its balance could not be refreshed.", error);
   }
   showCoinToast(reason === "daily_checkin"
-    ? `+${Number(transaction.amount)} 🪙 Daily Check-In!`
-    : `+${Number(transaction.amount)} 🪙 Coins earned!`);
-  return { awarded: true, amount: Number(transaction.amount) };
+    ? `+${amount} 🪙 Daily Check-In!`
+    : `+${amount} 🪙 Coins earned!`);
+  return { awarded: true, amount, result };
 }
 
 function handleCoinAwardError(error) {
@@ -266,8 +232,7 @@ async function submitDailyCheckin() {
     return;
   }
 
-  const today = getCoinLocalDate();
-  if (coinWallet?.last_checkin_date === today) {
+  if (coinWallet?.last_checkin_date === getCoinLocalDate()) {
     updateCoinWalletUI();
     return;
   }
@@ -275,7 +240,7 @@ async function submitDailyCheckin() {
   if (button) button.disabled = true;
   let reward;
   try {
-    reward = await awardCoins(getCoinStudentId(), 10, "daily_checkin", today, 1);
+    reward = await awardCoins(getCoinStudentId(), "daily_checkin");
   } catch (error) {
     handleCoinAwardError(error);
     updateCoinWalletUI();

@@ -342,10 +342,7 @@ function showQuizResults() {
   const total = activeQuiz.questions.length;
   const studentId = getCoinStudentId();
   if (studentId) {
-    void awardCoins(studentId, 15, "quiz_completion", activeQuiz.id).catch(handleCoinAwardError);
-    if (score / total >= 0.8) {
-      void awardCoins(studentId, 10, "quiz_mastery", activeQuiz.id).catch(handleCoinAwardError);
-    }
+    void awardCoins(studentId, "quiz", activeQuiz.id, activeQuizSelections).catch(handleCoinAwardError);
   }
   const wrongQuestions = activeQuiz.questions
     .map((question, index) => ({ question, selectedIndex: activeQuizSelections[index], questionNumber: index + 1 }))

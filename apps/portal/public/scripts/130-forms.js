@@ -114,7 +114,9 @@ document.getElementById("question-form").addEventListener("submit", async (event
       author_name: activeSession.name,
       standard: getRollNo(activeSession),
       subject,
-      question_text: questionText
+      question_text: questionText,
+      coin_owner_division: String(activeSession.division || "").trim(),
+      coin_owner_roll_number: String(activeSession.roll_number || activeSession.rollNo || "").trim()
     })
     .select("id")
     .single();
@@ -126,7 +128,7 @@ document.getElementById("question-form").addEventListener("submit", async (event
     trackStudentActivity("question");
     const studentId = getCoinStudentId();
     if (studentId && insertedQuestion?.id) {
-      void awardCoins(studentId, 5, "question", insertedQuestion.id, 2).catch(handleCoinAwardError);
+      void awardCoins(studentId, "question", insertedQuestion.id).catch(handleCoinAwardError);
     }
     form.reset();
     showMessage(document.getElementById("question-message"), "Your question is now in the feed.");

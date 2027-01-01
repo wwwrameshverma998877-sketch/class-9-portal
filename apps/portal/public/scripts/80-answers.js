@@ -137,7 +137,9 @@ async function postReply(questionId, replyInput, replyButton) {
       doubt_id: questionId,
       answer_text: answerText,
       answered_by: activeSession.name,
-      author_role: isAdmin ? "admin" : "student"
+      author_role: isAdmin ? "admin" : "student",
+      coin_owner_division: String(activeSession.division || "").trim(),
+      coin_owner_roll_number: String(activeSession.roll_number || activeSession.rollNo || "").trim()
     })
     .select("id")
     .single();
@@ -149,7 +151,7 @@ async function postReply(questionId, replyInput, replyButton) {
     replyInput.value = "";
     const studentId = getCoinStudentId();
     if (studentId && insertedAnswer?.id) {
-      void awardCoins(studentId, 8, "answer", insertedAnswer.id, 3).catch(handleCoinAwardError);
+      void awardCoins(studentId, "answer", insertedAnswer.id).catch(handleCoinAwardError);
     }
     await fetchAnswersForQuestion(questionId);
   }
