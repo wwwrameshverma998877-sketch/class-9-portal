@@ -157,7 +157,7 @@ async function fetchVaultItems(forceRefresh = false) {
     activeVaultSubject = "All";
   }
   vaultLoadedForStudent = studentId;
-  setVaultStatus("Loading Study Vault…");
+  setVaultStatus(vaultItems.length ? "" : "Loading Study Vault…");
   renderVaultItems();
 
   vaultLoadPromise = (async () => {

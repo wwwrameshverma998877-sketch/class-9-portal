@@ -6,6 +6,10 @@ const migration = readFileSync(
   new URL("../../../supabase/migrations/20270101000000_harden_northstar_coin_claims.sql", import.meta.url),
   "utf8"
 );
+const syncMigration = readFileSync(
+  new URL("../../../supabase/migrations/20270102000000_sync_portal_notes_quiz_coins.sql", import.meta.url),
+  "utf8"
+);
 const coinClient = readFileSync(new URL("../public/scripts/55-coins.js", import.meta.url), "utf8");
 const quizClient = readFileSync(new URL("../public/scripts/60-quizzes.js", import.meta.url), "utf8");
 const pollClient = readFileSync(new URL("../public/scripts/100-polls.js", import.meta.url), "utf8");
@@ -109,4 +113,17 @@ test("frontend sends claims only through reward RPCs", () => {
   assert.match(pollClient, /coin_owner_division:/);
   assert.match(answerClient, /coin_owner_roll_number:/);
   assert.match(questionClient, /coin_owner_roll_number:/);
+});
+
+test("sync migration supplies every wallet column used by coin reward updates", () => {
+  for (const column of ["balance", "last_checkin_date", "updated_at"]) {
+    assert.match(
+      syncMigration,
+      new RegExp(`ADD COLUMN IF NOT EXISTS ${column}\\b`),
+      `${column} is present for the wallet update trigger`
+    );
+  }
+  assert.match(syncMigration, /GRANT EXECUTE ON FUNCTION public\.claim_quiz_reward\(uuid, jsonb\)/);
+  assert.doesNotMatch(syncMigration, /CREATE OR REPLACE FUNCTION public\.claim_quiz_reward/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.claim_quiz_reward\(p_quiz_id uuid, p_answers jsonb\)/);
 });

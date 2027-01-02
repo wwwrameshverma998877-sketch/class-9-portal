@@ -100,7 +100,11 @@ function renderFocusScore() {
   if (!orbit) return;
 
   orbit.innerHTML = `<strong>${weeklyFocusTargetPercent}%</strong><span>weekly focus</span>`;
-  orbit.setAttribute("aria-label", `Weekly study progress: ${weeklyFocusTargetPercent} percent`);
+  const progress = Number(weeklyFocusTargetPercent);
+  const progressRing = orbit.parentElement?.querySelector?.(".progress-ring-value");
+  if (progressRing) progressRing.style.strokeDashoffset = String(100 - progress);
+  const progressOrbit = orbit.closest?.(".progress-orbit") || orbit;
+  progressOrbit.setAttribute("aria-label", `Weekly study progress: ${weeklyFocusTargetPercent} percent`);
 }
 
 function updateUIState(loggedIn) {

@@ -19,10 +19,35 @@ async function resolveUploaderName(note) {
   return data?.student_name || "Portal member";
 }
 
-function canDeleteNote(note) {
-  if (isAdmin) return true;
-  const currentRollNo = activeSession?.rollNo;
-  return Boolean(currentRollNo) && String(note.roll_number || "") === String(currentRollNo);
+function canDeleteNote() {
+  return Boolean(
+    isLoggedIn
+    && isAdmin
+    && String(activeSession?.role || "").toLowerCase() === "admin"
+  );
+}
+
+function createAdminNotesClient() {
+  if (!canDeleteNote()) return null;
+  const division = String(activeSession.division || "").trim();
+  const rollNumber = String(activeSession.roll_number || activeSession.rollNo || "").trim();
+  const deviceToken = String(activeSession.deviceToken || activeSession.device_token || "").trim();
+  if (!division || !rollNumber || !deviceToken) return null;
+
+  return supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false
+    },
+    global: {
+      headers: {
+        "x-northstar-division": division,
+        "x-northstar-roll-number": rollNumber,
+        "x-northstar-device-token": deviceToken
+      }
+    }
+  });
 }
 
 function renderNoteCard(note) {
@@ -79,12 +104,14 @@ function renderNoteCard(note) {
   const deleteLabel = document.createElement("span");
   deleteLabel.textContent = "Delete";
   deleteButton.append(deleteIcon, deleteLabel);
-  const canDelete = canDeleteNote(note);
-  deleteButton.disabled = !canDelete;
-  deleteButton.title = canDelete ? "Delete this note" : "Only the uploader or an admin can delete this note";
-  deleteButton.addEventListener("click", () => void deleteNote(note, card));
+  const canDelete = canDeleteNote();
+  if (canDelete) {
+    deleteButton.title = "Delete this note";
+    deleteButton.addEventListener("click", () => void deleteNote(note, card));
+  }
   content.append(title, metadata);
-  actions.append(link, deleteButton);
+  actions.append(link);
+  if (canDelete) actions.append(deleteButton);
   card.append(icon, content, actions);
   return card;
 }
@@ -100,8 +127,9 @@ function getNotesStoragePath(fileUrl) {
 }
 
 async function deleteNote(note, card) {
-  if (!canDeleteNote(note)) {
-    window.alert("Only the uploader or an admin can delete this note.");
+  const adminNotesClient = createAdminNotesClient();
+  if (!adminNotesClient) {
+    window.alert("Only an administrator can delete notes.");
     return;
   }
   if (!window.confirm("Are you sure you want to delete this note?")) return;
@@ -117,7 +145,7 @@ async function deleteNote(note, card) {
       if (storageError) throw storageError;
     }
 
-    const { error: databaseError } = await supabaseClient
+    const { error: databaseError } = await adminNotesClient
       .from("notes")
       .delete()
       .eq("id", note.id);

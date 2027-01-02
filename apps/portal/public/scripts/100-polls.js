@@ -51,6 +51,7 @@ function initializePollCreator() {
 
     const form = event.currentTarget;
     const submitButton = form.querySelector("button[type='submit']");
+    if (submitButton.disabled) return;
     const question = document.getElementById("poll-question-input").value.trim();
     const options = [...optionsContainer.querySelectorAll(".poll-option-input")]
       .map((input) => input.value.trim())
@@ -61,6 +62,7 @@ function initializePollCreator() {
     }
 
     submitButton.disabled = true;
+    submitButton.textContent = "Creating…";
     try {
       const creatorRollNumber = String(activeSession?.roll_number || activeSession?.rollNo || "anonymous").trim();
       if (!creatorRollNumber || creatorRollNumber === "" || creatorRollNumber === "anonymous") {
@@ -102,8 +104,9 @@ function initializePollCreator() {
       console.error("Unable to create poll.", error);
       showMessage(document.getElementById("poll-create-message"), error.message || "Unable to create poll.", true);
     } finally {
-      submitButton.disabled = false;
       updateUIState(isLoggedIn);
+      submitButton.disabled = !isLoggedIn;
+      submitButton.textContent = "Create Poll";
     }
   });
 }
@@ -297,8 +300,11 @@ async function fetchPolls({ updateResultsOnly = false, pollId = null } = {}) {
       .eq("roll_number", String(rollNo))
       .in("poll_id", pollIds);
     if (votesError) console.error("Unable to fetch poll votes.", votesError);
-    else votes = userVotes;
+    else votes = userVotes || [];
   }
+
+  const pollPrompt = document.querySelector(".poll-prompt");
+  if (pollPrompt) pollPrompt.hidden = votes.length > 0;
 
   if (updateResultsOnly) {
     polls.forEach((poll) => {

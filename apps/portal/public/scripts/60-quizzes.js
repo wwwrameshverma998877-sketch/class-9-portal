@@ -348,9 +348,11 @@ function showQuizResults() {
     .map((question, index) => ({ question, selectedIndex: activeQuizSelections[index], questionNumber: index + 1 }))
     .filter((entry) => entry.selectedIndex !== entry.question.correctIndex);
   const reviewList = document.getElementById("quiz-review-list");
+  const reviewSection = reviewList.closest(".quiz-review-section");
   document.getElementById("quiz-score").textContent = `${score} / ${total}`;
   document.getElementById("quiz-percentage").textContent = `${Math.round((score / total) * 100)}%`;
   document.getElementById("quiz-perfect-score").hidden = wrongQuestions.length > 0;
+  reviewSection.hidden = wrongQuestions.length === 0;
   reviewList.replaceChildren(...wrongQuestions.map(({ question, selectedIndex, questionNumber }) => {
     const item = document.createElement("li");
     const prompt = document.createElement("h5");

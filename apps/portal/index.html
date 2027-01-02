@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="/assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="min-h-screen bg-[var(--canvas)] font-sans text-[var(--text)] antialiased">
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -413,8 +413,8 @@
             <p class="profile-dialog-muted">Choose the theme for this device.</p>
             <p id="profile-theme-status" class="profile-dialog-status">Active theme: Dark Mode</p>
             <div class="profile-theme-options" role="group" aria-label="Choose appearance">
-              <button id="profile-theme-dark" class="profile-theme-option" type="button" aria-pressed="true">Dark Mode</button>
-              <button id="profile-theme-light" class="profile-theme-option" type="button" aria-pressed="false">Light Mode</button>
+              <button id="profile-theme-dark" class="profile-theme-option" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.4A8.6 8.6 0 0 1 8.6 4 8.7 8.7 0 1 0 20 15.4Z" fill="currentColor"/></svg>Dark Mode</button>
+              <button id="profile-theme-light" class="profile-theme-option" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Light Mode</button>
             </div>
           </div>
         </div>
@@ -498,6 +498,10 @@
             <p class="welcome-copy">Browse the latest doubts, discover class notes, and join the conversation with your classmates.</p>
           </div>
           <div class="progress-orbit" aria-label="Weekly study progress: 68 percent">
+            <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="progress-ring-track" cx="50" cy="50" r="45" pathLength="100"></circle>
+              <circle class="progress-ring-value" cx="50" cy="50" r="45" pathLength="100"></circle>
+            </svg>
             <div class="progress-inner"><strong>68%</strong><span>weekly focus</span></div>
           </div>
         </section>
@@ -718,8 +722,8 @@
             <section class="quiz-review-section" aria-labelledby="quiz-review-title">
               <h4 id="quiz-review-title">Review incorrect answers</h4>
               <ol id="quiz-review-list" class="quiz-review-list"></ol>
-              <p id="quiz-perfect-score" class="quiz-perfect-score" hidden>Perfect score. Excellent work!</p>
             </section>
+            <p id="quiz-perfect-score" class="quiz-perfect-score" hidden>Perfect score. Excellent work!</p>
             <div class="quiz-results-actions">
               <button id="quiz-retake" class="button button-primary" type="button">Retake Quiz</button>
               <button id="quiz-back-to-feed" class="button button-outline" type="button">Back to Quizzes</button>
@@ -764,11 +768,13 @@
   </dialog>
   <div id="notification-permission-modal" class="notification-permission-modal" role="dialog" aria-modal="true" aria-labelledby="notification-permission-title" aria-describedby="notification-permission-description" tabindex="-1" hidden>
     <section class="notification-permission-card">
-      <div class="notification-permission-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
       <p class="notification-permission-eyebrow">Stay in the know</p>
-      <h2 id="notification-permission-title">Enable notifications</h2>
+      <div class="notification-permission-heading">
+        <div class="notification-permission-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2 id="notification-permission-title">Enable notifications</h2>
+      </div>
       <p id="notification-permission-description">Get alerts for exam notices, new notes, and replies to your doubts.</p>
       <div class="notification-permission-actions">
         <button id="notification-permission-allow" class="notification-permission-allow" type="button">Allow Notifications</button>

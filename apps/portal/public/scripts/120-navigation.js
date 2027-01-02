@@ -90,6 +90,8 @@ function renderCurrentRoute({ refresh = true, scroll = true, replaceInvalid = tr
     tab.classList.toggle("is-active", isActive);
     tab.classList.toggle("active", isActive);
     tab.setAttribute("aria-selected", String(isActive));
+    if (isActive && pathByPanel.has(activePanel)) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
   });
   dashboardPanels.forEach((item) => {
     item.classList.toggle("is-active", item.dataset.panel === activePanel);

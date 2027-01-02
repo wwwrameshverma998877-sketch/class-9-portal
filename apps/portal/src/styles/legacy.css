@@ -1577,9 +1577,9 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   top: calc(100% + 10px);
   right: max(12px, calc((100vw - 1120px) / 2));
   z-index: 100;
-  width: min(380px, calc(100vw - 40px));
+  width: min(380px, calc(100vw - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   max-height: min(72vh, 620px);
-  padding: 14px;
+  padding: 14px !important;
   overflow: hidden;
   border: 1px solid rgba(83, 177, 190, .32);
   border-radius: 19px;
@@ -1589,6 +1589,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 }
 .notification-popover-header {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -1596,12 +1597,14 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   border-bottom: 1px solid rgba(124, 166, 178, .14);
 }
 .notification-popover-header h2 {
+  min-width: 0;
   margin: 0;
   color: #f0f8fa;
   font-size: 15px;
   font-weight: 750;
 }
 .notification-mark-read {
+  flex: 0 0 auto;
   padding: 5px 8px;
   border: 1px solid rgba(62, 207, 198, .2);
   border-radius: 8px;
@@ -1609,6 +1612,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   background: rgba(29, 122, 128, .12);
   font-size: 10px;
   font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
 }
 .notification-mark-read:hover { border-color: rgba(62, 207, 198, .5); }
@@ -1621,6 +1625,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 }
 .notification-device-actions {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1647,10 +1652,13 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   outline-offset: 2px;
 }
 .notification-device-status {
+  min-width: 0;
+  flex: 1 1 auto;
   margin: 0;
   color: #91aab3;
   font-size: 9px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
   text-align: right;
 }
 .notification-list {
@@ -1690,9 +1698,10 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   box-shadow: 0 0 9px rgba(86, 227, 216, .65);
 }
 .notification-item-copy { display: grid; min-width: 0; gap: 4px; }
-.notification-item-title { color: #e8f4f6; font-size: 11px; font-weight: 700; }
+.notification-item-title { min-width: 0; overflow-wrap: anywhere; color: #e8f4f6; font-size: 11px; font-weight: 700; }
 .notification-item-message {
   display: -webkit-box;
+  min-width: 0;
   overflow-wrap: anywhere;
   overflow: hidden;
   color: #adc3cc;
@@ -1714,13 +1723,13 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   z-index: 200;
   display: grid;
   place-items: center;
-  padding: 22px;
+  padding: 22px !important;
   background: rgba(3, 10, 17, .78);
   backdrop-filter: blur(7px);
 }
 .notification-permission-card {
   width: min(390px, 100%);
-  padding: 25px 22px 20px;
+  padding: 25px 22px 20px !important;
   border: 1px solid rgba(75, 195, 199, .3);
   border-radius: 23px;
   color: #eaf5f7;
@@ -1733,7 +1742,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   width: 58px;
   height: 58px;
   place-items: center;
-  margin: 0 auto 15px;
+  margin: 0;
   border: 1px solid rgba(72, 226, 218, .38);
   border-radius: 19px;
   color: #65e9df;
@@ -1742,19 +1751,28 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 }
 .notification-permission-icon svg { width: 28px; height: 28px; }
 .notification-permission-eyebrow {
-  margin: 0 0 7px;
+  margin: 0 0 8px;
   color: #69ddd4;
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .13em;
   text-transform: uppercase;
 }
+.notification-permission-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 9px;
+}
 .notification-permission-card h2 {
-  margin: 0 0 9px;
+  min-width: 0;
+  margin: 0;
   color: #f1f8fa;
   font-size: 20px;
   font-weight: 750;
   letter-spacing: -.025em;
+  text-align: left;
 }
 .notification-permission-card > p:not(.notification-permission-eyebrow) {
   max-width: 290px;
@@ -1765,10 +1783,11 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 }
 .notification-permission-actions {
   display: grid;
-  gap: 9px;
+  gap: 12px;
   margin-top: 21px;
 }
 .notification-permission-actions button {
+  width: 100%;
   min-height: 45px;
   border-radius: 12px;
   font: inherit;
@@ -1784,7 +1803,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
 }
 .notification-permission-allow {
   border: 1px solid rgba(99, 247, 230, .7);
-  color: #052320;
+  color: #021714 !important;
   background: linear-gradient(135deg, #74f3dc, #39d6d5);
   box-shadow: 0 7px 20px rgba(36, 206, 194, .2);
 }
@@ -1908,7 +1927,7 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   #app-view #change-name-button { display: none; }
   #app-view #logout-button { min-height: 34px; padding: 5px 8px; border: 0; }
   #app-view .welcome-panel { min-height: 320px; margin: 14px 0; padding: 24px 20px; }
-  .notification-permission-card { padding: 23px 18px 18px; }
+  .notification-permission-card { padding: 23px 18px 18px !important; }
 }
 
 @media (max-width: 430px) {
@@ -3184,7 +3203,27 @@ button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
   box-shadow: 0 24px 75px rgba(0, 0, 0, .58), 0 0 25px rgba(24, 199, 193, .1);
 }
 .profile-dialog::backdrop { background: rgba(2, 9, 15, .72); backdrop-filter: blur(5px); }
-.profile-dialog-card { padding: 19px; }
+#profile-activity-dialog,
+#profile-appearance-dialog,
+#profile-about-dialog,
+#profile-help-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: min(calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px), 680px);
+  overscroll-behavior: contain;
+}
+#profile-activity-dialog > .profile-dialog-card,
+#profile-appearance-dialog > .profile-dialog-card,
+#profile-about-dialog > .profile-dialog-card,
+#profile-help-dialog > .profile-dialog-card {
+  padding: max(19px, calc(19px + env(safe-area-inset-top, 0px)))
+    max(19px, calc(19px + env(safe-area-inset-right, 0px)))
+    max(19px, calc(19px + env(safe-area-inset-bottom, 0px)))
+    max(19px, calc(19px + env(safe-area-inset-left, 0px))) !important;
+}
 .profile-dialog-header {
   display: flex;
   align-items: center;
