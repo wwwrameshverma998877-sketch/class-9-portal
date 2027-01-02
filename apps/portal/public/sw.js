@@ -1,77 +1,119 @@
-const CACHE_NAME = "northstar-static-v26";
-const APP_SHELL = [
+// Northstar Portal Rebuild service worker.
+// Same-origin static shell caching only: cross-origin requests (Supabase REST/Auth/Storage,
+// Google Fonts, pdf.js CDN) are NEVER intercepted, fetched through the worker, or cached.
+
+const CACHE_PREFIX = "northstar-portal-rebuild-";
+const CACHE_NAME = `${CACHE_PREFIX}v3`; // bumped for polish/meta/asset pass
+const APP_SHELL_URLS = [
   "/",
   "/index.html",
-  "/privacy.html",
-  "/terms.html",
-  "/assets/portal.css",
-  "/assets/portal.js",
   "/manifest.json",
   "/assets/icon.png",
-  "/scripts/00-state.js",
-  "/scripts/10-dashboard.js",
-  "/scripts/20-profile.js",
-  "/scripts/30-notifications.js",
-  "/scripts/40-session.js",
-  "/scripts/50-notices.js",
-  "/scripts/51-notice-sync.js",
-  "/scripts/55-coins.js",
-  "/scripts/56-vault.js",
-  "/scripts/60-quizzes.js",
-  "/scripts/70-accounts.js",
-  "/scripts/80-answers.js",
-  "/scripts/90-notes.js",
-  "/scripts/100-polls.js",
-  "/scripts/110-questions.js",
-  "/scripts/120-navigation.js",
-  "/scripts/130-forms.js",
-  "/scripts/140-bootstrap.js"
+  "/favicon.svg",
+  "/privacy.html",
+  "/terms.html",
+  "/404.html",
+  "/sitemap.xml"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.allSettled(APP_SHELL_URLS.map((url) => cache.add(url)));
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((cacheNames) => Promise.all(
-        cacheNames
-          .filter((cacheName) => cacheName.startsWith("northstar-static-") && cacheName !== CACHE_NAME)
-          .map((cacheName) => caches.delete(cacheName))
-      ))
-      .then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
+function isCacheableResponse(response) {
+  return Boolean(
+    response
+      && response.ok
+      && response.type === "basic"
+      && !response.headers.get("content-range")
+  );
+}
+
+async function handleNavigationRequest(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const networkResponse = await fetch(request);
+    if (isCacheableResponse(networkResponse)) {
+      await cache.put(request, networkResponse.clone());
+    }
+    return networkResponse;
+  } catch {
+    const cachedPage = await cache.match(request);
+    if (cachedPage) return cachedPage;
+
+    const url = new URL(request.url);
+    if (!url.pathname.includes(".")) {
+      const shell = (await cache.match("/index.html")) || (await cache.match("/"));
+      if (shell) return shell;
+    }
+
+    return new Response("Offline - please reconnect to load Northstar.", {
+      status: 503,
+      statusText: "Offline",
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
+}
+
+async function handleStaticRequest(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+
+  const networkPromise = fetch(request)
+    .then(async (response) => {
+      if (isCacheableResponse(response)) {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    })
+    .catch(() => null);
+
+  if (cached) return cached;
+  const networkResponse = await networkPromise;
+  return networkResponse || Response.error();
+}
+
 self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  const requestUrl = new URL(request.url);
-  if (request.method !== "GET" || requestUrl.origin !== self.location.origin) return;
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  // Never touch cross-origin traffic (Supabase, fonts, CDN scripts, etc.).
+  if (url.origin !== self.location.origin) return;
+
+  // Never serve the service worker script itself from cache.
+  if (url.pathname === "/sw.js") return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(() => caches.match("/index.html"))
-    );
+    event.respondWith(handleNavigationRequest(request));
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const responseCopy = response.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseCopy))
-          );
-        }
-        return response;
-      });
-    })
-  );
+  const isStaticDestination = ["script", "style", "image", "font", "manifest"].includes(request.destination)
+    || url.pathname.startsWith("/assets/");
+
+  if (isStaticDestination) {
+    event.respondWith(handleStaticRequest(request));
+  }
 });
+

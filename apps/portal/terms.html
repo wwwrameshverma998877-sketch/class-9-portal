@@ -1,39 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0c1519">
-    <title>Terms of Service | Northstar</title>
-    <link rel="stylesheet" href="/src/styles.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="description" content="Terms of use for the Northstar Class 9 study portal." />
+    <title>Terms of Use - Northstar Class 9</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/icon.png" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem("northstar.appearance");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body class="min-h-screen bg-[var(--canvas)] font-sans text-[var(--text)] antialiased">
-    <main class="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <a class="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:underline" href="/">← Back to Northstar</a>
-      <article class="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-2xl sm:p-10">
-        <p class="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[var(--accent)]">Northstar · Class 9</p>
-        <h1 class="mb-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Terms of Service</h1>
-        <p class="mb-9 text-sm text-[var(--muted)]">Last updated: October 2026</p>
-
-        <div class="space-y-7 leading-7 text-[var(--muted)]">
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">1. Acceptance of Terms</h2>
-            <p>By signing into Northstar Class 9 Portal, you agree to comply with these terms of service and use the platform solely for educational purposes.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">2. User Conduct</h2>
-            <p>Students must only upload relevant Class 9 PDF study materials (under 10 MB). Inappropriate content, spamming, or attempting to bypass device session locks is strictly prohibited.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">3. Intellectual Property</h2>
-            <p>Study materials uploaded to the platform belong to their respective uploaders or authors and are shared for peer study collaboration.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">4. Termination of Access</h2>
-            <p>Administrators reserve the right to remove non-compliant files or revoke access for account violations.</p>
-          </section>
-        </div>
-      </article>
+  <body>
+    <main class="legal-page">
+      <a class="btn btn-outline btn-small" href="/">Back to Northstar</a>
+      <h1 class="page-title">Terms of Use</h1>
+      <p class="muted-text">Northstar Class 9 Study Portal</p>
+      <div class="legal-card">
+        <h2>Classroom use</h2>
+        <p>Northstar is provided for Class 9 students and teachers of Divisions Karma and Shraddha. Keep questions, replies, polls, and uploaded notes respectful, accurate, and relevant to schoolwork.</p>
+        <h2>Accounts and sessions</h2>
+        <p>Keep your access code private. Accounts support up to two simultaneous device sessions; signing out on a device releases its session token.</p>
+        <h2>Northstar Coins and Study Vault</h2>
+        <p>Northstar Coins are virtual classroom reward points with no monetary value. Coin rewards and Vault unlocks are verified on the server and are subject to daily caps and anti-abuse checks. Study Vault files are for personal study only and must not be copied, printed, or redistributed.</p>
+      </div>
     </main>
   </body>
 </html>

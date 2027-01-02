@@ -1,39 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0c1519">
-    <title>Privacy Policy | Northstar</title>
-    <link rel="stylesheet" href="/src/styles.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="description" content="Privacy policy for the Northstar Class 9 study portal." />
+    <title>Privacy Policy - Northstar Class 9</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/icon.png" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem("northstar.appearance");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body class="min-h-screen bg-[var(--canvas)] font-sans text-[var(--text)] antialiased">
-    <main class="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <a class="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:underline" href="/">← Back to Northstar</a>
-      <article class="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-2xl sm:p-10">
-        <p class="mb-2 text-xs font-bold uppercase tracking-[.18em] text-[var(--accent)]">Northstar · Class 9</p>
-        <h1 class="mb-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Privacy Policy</h1>
-        <p class="mb-9 text-sm text-[var(--muted)]">Last updated: October 2026</p>
-
-        <div class="space-y-7 leading-7 text-[var(--muted)]">
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">1. Information We Collect</h2>
-            <p>Northstar Class 9 Study Portal uses your Division, student Roll Number, and Access Code to verify your portal account. Your saved display name and Roll Number are used to identify you in notes, Q&amp;A posts, poll votes, and other classroom features.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">2. How We Use Your Information</h2>
-            <p>We use your information strictly to maintain account security, prevent duplicate multi-device sessions, and display uploader metadata on study notes, Q&amp;A posts, and poll responses.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">3. Data Storage &amp; Security</h2>
-            <p>Your Division, Roll Number, and Access Code are checked against the portal's Credentials records. Uploaded study files and portal data are stored using Supabase backend infrastructure. We do not sell, trade, or transfer your personal information to outside parties.</p>
-          </section>
-          <section>
-            <h2 class="mb-2 font-display text-lg font-semibold text-[var(--text)]">4. Contact Us</h2>
-            <p>If you have any questions regarding this privacy policy, you may contact the portal administrator via the student portal Q&amp;A section.</p>
-          </section>
-        </div>
-      </article>
+  <body>
+    <main class="legal-page">
+      <a class="btn btn-outline btn-small" href="/">Back to Northstar</a>
+      <h1 class="page-title">Privacy Policy</h1>
+      <p class="muted-text">Northstar Class 9 Study Portal</p>
+      <div class="legal-card">
+        <h2>Information we use</h2>
+        <p>Northstar uses your division, roll number, name, and access code to authenticate your Class 9 account and keep your study activity linked to you. A random device token is stored in your browser to manage the two-device session limit.</p>
+        <h2>How activity is stored</h2>
+        <p>Questions, answers, poll votes, uploaded notes, coin balances, and Study Vault unlocks are stored in the project's Supabase database. Theme preferences and notification read states are saved locally on your device.</p>
+        <h2>Protected Study Vault materials</h2>
+        <p>Study Vault pages are rendered to canvas for viewing only and watermarked with your name, division, and roll number. Downloading, redistributing, or attempting to bypass these protections is not permitted.</p>
+        <h2>Questions</h2>
+        <p>For data or account concerns, contact your class teacher or the Northstar portal administrator.</p>
+      </div>
     </main>
   </body>
 </html>

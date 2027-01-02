@@ -1,0 +1,4 @@
+﻿User-agent: *
+Allow: /
+
+Sitemap: https://class-9-portal.vercel.app/sitemap.xml

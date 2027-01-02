@@ -1,796 +1,300 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="A focused study portal for Class 9 students.">
-  <meta name="theme-color" content="#172a38">
-  <script>
-    try {
-      document.documentElement.dataset.theme = localStorage.getItem("northstar.appearance") === "light" ? "light" : "dark";
-    } catch (error) {
-      document.documentElement.dataset.theme = "dark";
-    }
-  </script>
-  <meta name="google-site-verification" content="27JIRDgbX4p4CSuACsNmwbJta7bnZCVqrQe00frKjW0" />
-  <title>Northstar | Class 9 Study Portal</title>
-  <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/png" sizes="1024x1024" href="/assets/icon.png">
-  <link rel="apple-touch-icon" href="/assets/icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-</head>
-<body class="min-h-screen bg-[var(--canvas)] font-sans text-[var(--text)] antialiased">
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)" />
+    <meta
+      name="description"
+      content="Northstar Class 9 study portal for Divisions Karma and Shraddha - quizzes, doubts, polls, notes, and the coin-powered Study Vault."
+    />
+    <meta name="application-name" content="Northstar" />
+    <meta name="apple-mobile-web-app-title" content="Northstar" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta property="og:title" content="Northstar - Class 9 Study Portal" />
+    <meta property="og:description" content="Class 9 notes, doubts, polls, quizzes, and the coin-powered Study Vault for Divisions Karma and Shraddha." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/icon.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Northstar - Class 9 Study Portal" />
+    <meta name="twitter:description" content="A calm, focused Class 9 study portal for Karma and Shraddha." />
+    <title>Northstar - Class 9 Study Portal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem("northstar.appearance");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">Skip to main content</a>
 
-  <main id="welcome-page" class="welcome-page relative">
-    <header class="topbar welcome-topbar">
-      <a class="wordmark inline-flex items-center" href="#welcome" aria-label="Northstar home"><span>N</span> northstar</a>
-      <a id="open-login-button" class="nav-login-link rounded-full border border-[var(--line)] px-4 py-2" href="#login" aria-label="Open login form">Login</a>
-    </header>
-    <section id="welcome" class="welcome-hero">
-      <p class="eyebrow">Class 9 Study Portal</p>
-      <h1>Welcome to<br><span>Northstar.</span></h1>
-      <p>One place to find class notes, ask questions, and learn with your classmates.</p>
-      <button id="welcome-login-button" class="button button-primary inline-flex items-center" type="button">Login to Portal <span aria-hidden="true">&#8594;</span></button>
-    </section>
-    <section class="welcome-features" aria-label="Portal features">
-        <article class="transition duration-200 hover:-translate-y-1">
-          <span class="feature-index">01</span>
-          <div class="feature-title">
-            <span class="feature-icon" aria-hidden="true">📘</span>
-            <h2>Study Notes</h2>
-          </div>
-          <p>Browse and share subject notes and PDFs.</p>
-        </article>
-        <article class="transition duration-200 hover:-translate-y-1">
-          <span class="feature-index">02</span>
-          <div class="feature-title">
-            <span class="feature-icon" aria-hidden="true">💬</span>
-            <h2>Questions &amp; Answers</h2>
-          </div>
-          <p>Ask doubts and learn from classmate replies.</p>
-        </article>
-        <article class="transition duration-200 hover:-translate-y-1">
-          <span class="feature-index">03</span>
-          <div class="feature-title">
-            <span class="feature-icon" aria-hidden="true">📊</span>
-            <h2>Class Polls</h2>
-          </div>
-          <p>Vote in quick polls and see results update live.</p>
-        </article>
-      </section>
-  </main>
+    <header class="top-navbar">
+      <div class="navbar-inner">
+        <a class="brand-link" href="/" data-route-link aria-label="Northstar Home">
+          <img class="brand-logo" src="/assets/icon.png" alt="" width="38" height="38" />
+          <span class="brand-text">
+            <strong class="brand-name">Northstar</strong>
+            <span class="brand-sub">Class 9</span>
+          </span>
+        </a>
 
-  <div id="login-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
-    <div class="login-card login-screen-card">
-      <button id="close-login" class="modal-close icon-button" type="button" aria-label="Close login">&#10005;</button>
-      <header class="login-brand">
-        <div class="login-star-mark" aria-hidden="true">
-          <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
-            <path d="M32 2 38 26 62 32 38 38 32 62 26 38 2 32 26 26 32 2Z" fill="currentColor"/>
-            <path d="m32 13 4.5 14.5L51 32l-14.5 4.5L32 51l-4.5-14.5L13 32l14.5-4.5L32 13Z" fill="#b9fff7"/>
-            <circle cx="32" cy="32" r="4" fill="#fff"/>
-          </svg>
+        <nav class="main-nav" id="desktop-nav" aria-label="Primary navigation">
+          <a class="nav-link is-active" href="/" data-route-link data-nav-path="/" aria-current="page">Home</a>
+          <a class="nav-link" href="/quizzes" data-route-link data-nav-path="/quizzes">Quizzes</a>
+          <a class="nav-link" href="/qa" data-route-link data-nav-path="/qa">Q&amp;A</a>
+          <a class="nav-link" href="/polls" data-route-link data-nav-path="/polls">Polls</a>
+          <a class="nav-link" href="/notes" data-route-link data-nav-path="/notes">Notes</a>
+          <a class="nav-link" href="/vault" data-route-link data-nav-path="/vault">Vault</a>
+        </nav>
+
+        <div class="navbar-actions">
+          <div class="navbar-coin-chip" data-student-wallet hidden title="Your Northstar Coin balance">
+            <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.3c-.5-.8-1.5-1.2-2.8-1.2-1.6 0-2.7.8-2.7 1.9 0 2.7 5.6 1.3 5.6 4 0 1.1-1.2 1.9-2.9 1.9-1.3 0-2.4-.5-2.9-1.3M12 6.2v11.6"/></svg>
+            <span data-coin-balance>--</span>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn theme-toggle-btn"
+            id="theme-toggle"
+            aria-label="Switch to light theme"
+            title="Switch to light theme"
+          >
+            <span class="theme-icon-moon" aria-hidden="true">
+              <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.2A8.4 8.4 0 0 1 9.8 3.8a8.5 8.5 0 1 0 10.4 10.4Z"/></svg>
+            </span>
+            <span class="theme-icon-sun" aria-hidden="true">
+              <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+            </span>
+          </button>
+
+          <div class="notifications-wrapper">
+            <button
+              type="button"
+              class="icon-btn"
+              id="notifications-bell"
+              aria-label="Notifications"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="notifications-menu"
+              title="Notifications"
+            >
+              <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.5 7.5-2.5 7.5h17S18 15 18 8.5Z"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/></svg>
+              <span class="notification-badge" id="notification-badge" hidden>0</span>
+            </button>
+
+            <div class="notifications-menu" id="notifications-menu" role="region" aria-label="Notifications" hidden>
+              <div class="notifications-menu-header">
+                <h2 class="notifications-menu-title">Notifications</h2>
+                <button type="button" class="btn-link small-link" data-mark-all-read>Mark all read</button>
+              </div>
+              <ul class="notification-list" id="notification-list"></ul>
+              <div class="notification-empty" id="notification-empty" hidden>
+                <p>You're all caught up! New notes, quizzes, polls, and announcements will appear here.</p>
+              </div>
+              <div class="notifications-menu-footer">
+                <button type="button" class="btn btn-outline btn-small btn-block" data-open-notification-settings>
+                  Notification settings
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-small navbar-login-btn" id="navbar-login-btn">
+            Sign in
+          </button>
+
+          <button
+            type="button"
+            class="profile-chip-btn"
+            id="navbar-profile-btn"
+            aria-label="Open profile and settings"
+            title="Profile &amp; Settings"
+          >
+            <span class="navbar-avatar" id="navbar-avatar" aria-hidden="true">
+              <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20c.7-3.6 3.4-5.5 7.2-5.5s6.5 1.9 7.2 5.5"/></svg>
+            </span>
+            <span class="navbar-user-name" id="navbar-user-name">Settings</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+          >
+            <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
         </div>
-        <h1 id="login-title">Northstar</h1>
-        <p class="login-subtitle">Class 9 Study Portal</p>
-        <p class="login-tagline">Learn <span aria-hidden="true">&#8226;</span> Ask <span aria-hidden="true">&#8226;</span> Excel</p>
-      </header>
-      <form id="login-form" class="login-form">
-        <div class="login-fields">
-          <div class="login-field">
-            <svg width="18" height="18" class="login-field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="m2 9 10-5 10 5-10 5L2 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <label class="visually-hidden" for="student-division">Division</label>
-            <select id="student-division" name="division" required>
+      </div>
+
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a class="nav-link is-active" href="/" data-route-link data-nav-path="/" aria-current="page">Home</a>
+        <a class="nav-link" href="/quizzes" data-route-link data-nav-path="/quizzes">Quizzes</a>
+        <a class="nav-link" href="/qa" data-route-link data-nav-path="/qa">Q&amp;A</a>
+        <a class="nav-link" href="/polls" data-route-link data-nav-path="/polls">Polls</a>
+        <a class="nav-link" href="/notes" data-route-link data-nav-path="/notes">Notes</a>
+        <a class="nav-link" href="/vault" data-route-link data-nav-path="/vault">Vault</a>
+      </nav>
+    </header>
+
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>Northstar - Class 9 Portal - Karma &amp; Shraddha</span>
+        <div class="site-footer-links">
+          <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+          <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Login modal -->
+    <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" hidden>
+      <div class="modal-card login-modal-card">
+        <button type="button" class="modal-close" data-close-modal aria-label="Close sign in dialog">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+
+        <div class="login-modal-header">
+          <span class="login-badge">Northstar - Class 9</span>
+          <h2 id="login-modal-title" class="modal-title">Sign in to Northstar</h2>
+          <p class="modal-subtitle">Use the access code provided by your class teacher or administrator.</p>
+        </div>
+
+        <form id="login-form" class="stack-form login-form">
+          <div class="field-group">
+            <label for="login-division">Division</label>
+            <select id="login-division" name="division" required autocomplete="off">
               <option value="">Choose division</option>
               <option value="Karma">Karma</option>
               <option value="Shraddha">Shraddha</option>
             </select>
           </div>
-          <div class="login-field">
-            <svg width="18" height="18" class="login-field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M5 20c.5-3.5 3.2-5.5 7-5.5s6.5 2 7 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-            <label class="visually-hidden" for="roll-no">Student Roll Number</label>
-            <input id="roll-no" name="rollNo" type="number" min="1" max="35" step="1" placeholder="Roll Number" required>
+
+          <div class="field-group">
+            <label for="login-roll">Roll Number</label>
+            <input
+              type="number"
+              id="login-roll"
+              name="rollNumber"
+              class="roll-number-input"
+              inputmode="numeric"
+              min="1"
+              max="999"
+              step="1"
+              placeholder="Enter your roll number"
+              autocomplete="off"
+              required
+            />
           </div>
-          <div class="login-field">
-            <svg width="18" height="18" class="login-field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-            <label class="visually-hidden" for="access-code">Access Code / Password</label>
-            <div class="password-input-wrap">
-              <input id="access-code" name="accessCode" type="password" autocomplete="current-password" placeholder="Access Code" required>
-              <button id="toggle-password-visibility" class="password-toggle-button" type="button" aria-label="Show password" aria-pressed="false">
-                <span aria-hidden="true">👁</span>
-              </button>
-            </div>
+
+          <div class="field-group">
+            <label for="login-access-code">Access Code</label>
+            <input
+              type="text"
+              id="login-access-code"
+              name="accessCode"
+              placeholder="Enter your access code"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="30"
+              required
+            />
           </div>
-        </div>
-        <p id="login-message" class="form-message" role="alert"></p>
-        <button class="button button-primary button-full" type="submit"><span>Login</span><span class="login-button-arrow" aria-hidden="true">&#8250;</span></button>
-      </form>
-      <div class="login-extras">
-        <div class="login-divider"><span>OR</span></div>
-        <p class="login-register-prompt">New Student? <a href="https://docs.google.com/forms/d/e/1FAIpQLScx0BD2mWY5YFqrHxPNygim_kDfNT7bKMq20LDXlNt7cQq6Sg/viewform?usp=sharing&amp;ouid=112950589445112537411" target="_blank" rel="noopener noreferrer">Register Here</a></p>
-        <p class="auto-login-status">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M10 1.5 17 4v5c0 4.2-2.8 7.4-7 9.5C5.8 16.4 3 13.2 3 9V4l7-2.5Z" fill="currentColor"/>
-            <path d="m6.8 9.8 2.1 2.1 4.5-4.7" stroke="#06201e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Auto-login enabled</span>
-        </p>
+
+          <p id="login-status" class="form-status login-status" data-tone="neutral" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit-btn">Sign In</button>
+        </form>
+
+        <p class="login-modal-footnote">Each account can be signed in on up to two devices at a time.</p>
       </div>
     </div>
-  </div>
 
-  <div id="change-name-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="change-name-title" hidden>
-    <div class="login-card name-edit-card">
-      <button id="close-name-modal" class="modal-close icon-button" type="button" aria-label="Close name editor">&#10005;</button>
-      <p class="eyebrow">Profile settings</p>
-      <h1 id="change-name-title">Change your<br><span>display name.</span></h1>
-      <form id="change-name-form" class="onboarding-step">
-        <label for="profile-name-input">Preferred display name</label>
-        <input id="profile-name-input" type="text" required autocomplete="name">
-        <p id="change-name-message" class="form-message" role="alert"></p>
-        <button class="button button-primary button-full" type="submit">Save name <span aria-hidden="true">&#8594;</span></button>
-      </form>
-    </div>
-  </div>
-
-  <main id="app-view" class="app-shell min-h-screen" hidden>
-    <header class="topbar app-topbar">
-      <a class="wordmark" href="#top" aria-label="Northstar home">
-        <span class="northstar-emblem" aria-hidden="true">
-          <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
-            <path d="M32 2 38 26 62 32 38 38 32 62 26 38 2 32 26 26 32 2Z" fill="currentColor"/>
-            <path d="m32 13 4.5 14.5L51 32l-14.5 4.5L32 51l-4.5-14.5L13 32l14.5-4.5L32 13Z" fill="#b9fff7"/>
-            <circle cx="32" cy="32" r="4" fill="#fff"/>
-          </svg>
-        </span>
-        <span class="wordmark-title">Northstar</span>
-      </a>
-      <div id="user-profile" class="user-menu profile-badge">
-        <div class="user-copy">
-          <strong id="user-display-name">Student Name</strong>
-          <span id="header-class">Roll no 1</span>
-        </div>
-        <div id="header-avatar" class="avatar" aria-hidden="true">S</div>
-        <span id="header-coin-wallet" class="coin-header-wallet" role="status" aria-label="Northstar Coin balance" hidden>
-          <span aria-hidden="true">🪙</span><strong id="header-coin-balance">0</strong><small>NC</small>
-        </span>
-        <div id="notification-center" class="notification-center">
-          <button id="notification-bell" class="notification-bell" type="button" aria-label="Notifications" aria-controls="notification-popover" aria-expanded="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span id="notification-unread-badge" class="notification-unread-badge" aria-hidden="true" hidden></span>
+    <!-- Profile / Settings modal -->
+    <div class="modal-backdrop" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-heading" hidden>
+      <div class="modal-card modal-card-wide profile-modal-card">
+        <div class="modal-header-row">
+          <h2 id="profile-modal-heading" class="modal-title">Profile &amp; Settings</h2>
+          <button type="button" class="modal-close-static" data-close-modal aria-label="Close settings dialog">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
           </button>
-          <section id="notification-popover" class="notification-popover" aria-label="Notifications" hidden>
-            <header class="notification-popover-header">
-              <h2>Notifications</h2>
-              <button id="notification-mark-all-read" class="notification-mark-read" type="button">Mark all read</button>
-            </header>
-            <p id="notification-preference-note" class="notification-preference-note" hidden>Notifications are off. New alerts will stay quiet.</p>
-            <div class="notification-device-actions">
-              <button id="notification-enable-device-alerts" class="notification-enable-device-alerts" type="button" aria-describedby="notification-device-status">Enable Device Alerts</button>
-              <p id="notification-device-status" class="notification-device-status" role="status" aria-live="polite"></p>
-            </div>
-            <div id="notification-list" class="notification-list" role="list" aria-live="polite"></div>
-            <p id="notification-empty" class="notification-empty" hidden>You’re all caught up.</p>
-          </section>
         </div>
-        <a class="profile-settings-link" href="#profile-view" aria-label="Open My Profile and Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-2l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.7-1l.3-1.5h3.2l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        </a>
-        <button id="change-name-button" class="profile-logout" type="button">Change Name</button>
-        <button id="logout-button" class="profile-logout" type="button" title="Log out">Logout</button>
-      </div>
-      <button id="floating-logout-button" class="floating-logout-button" type="button" aria-label="Log out">
-        <span aria-hidden="true">⎋</span>
-        <span>Logout</span>
-      </button>
-    </header>
 
-    <div id="top" class="page-content">
-      <section class="section-block admin-panel" aria-labelledby="admin-title" hidden>
-        <div class="section-heading admin-panel-heading">
-          <div class="admin-panel-title">
-            <span class="admin-shield-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.1c0 4.5-2.8 7.7-7 9.9-4.2-2.2-7-5.4-7-9.9V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <div>
-            <p class="eyebrow">Portal controls</p>
-            <h3 id="admin-title">Admin Panel</h3>
-            </div>
-          </div>
-          <div class="admin-panel-header-actions">
-            <span class="status-pill"><i></i> System online</span>
-            <span class="admin-crown-badge" aria-label="Administrator">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m3 7 4.6 3.2L12 4l4.4 6.2L21 7l-2 12H5L3 7Zm3.2 10h11.6l.45-2.75L16 16l-4-5.7L8 16l-2.25-1.75L6.2 17Z"/></svg>
-            </span>
-          </div>
+        <div id="profile-user-summary" class="profile-user-summary"></div>
+
+        <div class="profile-modal-layout">
+          <div class="profile-tab-nav" id="profile-tab-nav" role="tablist" aria-label="Settings sections"></div>
+          <div class="profile-modal-body" id="profile-modal-body"></div>
         </div>
-        <nav class="admin-segmented-tabs" aria-label="Admin panel sections">
-          <a class="admin-segment-tab" href="#admin-access-codes">Access Codes</a>
-          <a class="admin-segment-tab" href="#admin-notices-content">Notices &amp; Content</a>
-        </nav>
-        <div id="admin-access-codes" class="admin-tab-panel admin-access-panel">
-          <div class="admin-grid">
-            <div class="admin-action admin-code-card">
-              <div class="section-icon warm">&#43;</div>
-              <div><h4>Create an access code</h4><p>Assign an access code, division, and roll number to an account.</p></div>
-              <form id="admin-code-form" class="admin-code-form">
-                <input id="new-code" name="code" type="text" placeholder="Code e.g. NS-2026" required>
-                <select id="new-role" name="role" required><option value="student">Student</option><option value="admin">Admin</option></select>
-                <input id="new-student-name" name="studentName" type="text" placeholder="Student name" required>
-                <select id="new-division" name="division" required>
-                  <option value="">Division</option>
-                  <option value="Karma">Karma</option>
-                  <option value="Shraddha">Shraddha</option>
-                </select>
-                <select id="new-roll-no" name="rollNo" required>
-                  <option value="">Roll no</option>
-                  <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
-                  <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
-                  <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
-                  <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
-                  <option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option>
-                  <option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option>
-                  <option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option>
-                </select>
-                <button id="generate-code" class="button button-outline" type="submit">Create code</button>
-              </form>
-              <p id="admin-code-message" class="form-message" role="status"></p>
-            </div>
-            <div class="code-list-wrap">
-              <div class="mini-heading"><h4>Valid codes</h4><span id="code-count">2 active</span></div>
-              <ul id="code-list" class="code-list">
-                <li><code>NS-2026</code><span>Active now</span></li>
-                <li><code>NS-STUDY</code><span>Active now</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        <div id="admin-notices-content" class="admin-tab-panel admin-notices-panel">
-          <div class="admin-action notice-admin-action">
-            <div class="section-icon warm" aria-hidden="true">&#128197;</div>
-            <div>
-              <h4>Exam countdown &amp; Important notice</h4>
-              <p>Publish or update the notices shown at the top of the Home tab. Each published notice is kept as a separate card.</p>
-            </div>
-            <form id="portal-notice-form" class="portal-notice-form">
-              <label for="portal-notice-input">Notice text</label>
-              <textarea id="portal-notice-input" name="noticeText" rows="3" maxlength="1000" placeholder="e.g. Mathematics exams begin next Monday." required></textarea>
-              <label for="portal-notice-date">Exam or target date and time (optional)</label>
-              <input id="portal-notice-date" name="targetAt" type="datetime-local">
-              <div class="portal-notice-actions">
-                <button id="save-portal-notice" class="button button-outline" type="submit">Publish notice</button>
-                <button id="clear-portal-notice" class="button button-dark" type="button">Clear all notices</button>
-              </div>
-              <p id="portal-notice-admin-message" class="form-message" role="status" aria-live="polite"></p>
-            </form>
-            <div class="portal-notice-admin-list-wrap">
-              <p class="portal-notice-admin-list-title">Active notices</p>
-              <ul id="portal-notice-admin-list" class="portal-notice-admin-list"></ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <nav class="dashboard-tabs" aria-label="Main sections">
-        <button class="dashboard-tab is-active transition active:scale-95" type="button" data-panel="home" aria-selected="true">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <span class="tab-label">Home</span>
-        </button>
-        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="notes" aria-selected="false">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 3.5h11.5A2.5 2.5 0 0 1 19 6v14H7a3 3 0 0 1-3-3V5.5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 7h7M8 11h7M8 15h5M7 20c-1.7 0-3-1.3-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="tab-label">Notes</span>
-        </button>
-        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="vault" aria-selected="false">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 7h7M9 11h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="tab-label">Vault</span>
-        </button>
-        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="doubts" aria-selected="false">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2v-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="tab-label">Q&amp;A</span>
-        </button>
-        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="polls" aria-selected="false">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20V12M10 20V5M16 20V9M22 20V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
-          <span class="tab-label">Polls</span>
-        </button>
-        <button class="dashboard-tab transition active:scale-95" type="button" data-panel="quizzes" aria-selected="false">
-          <span class="tab-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 7h7M9 11h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="tab-label">Quizzes</span>
-        </button>
-        <button id="admin-route-tab" class="dashboard-tab transition active:scale-95" type="button" data-panel="admin" data-route-path="/admin" aria-selected="false" hidden>
-          <span class="tab-icon" aria-hidden="true"><span aria-hidden="true">⚙</span></span>
-          <span class="tab-label">Admin</span>
-        </button>
-      </nav>
-
-      <section id="profile-view" class="profile-settings-view" aria-labelledby="profile-view-title">
-        <header class="profile-view-header">
-          <a class="profile-back-link" href="#top" aria-label="Back to portal sections">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <h2 id="profile-view-title">My Profile</h2>
-          <button id="profile-settings-button" class="profile-view-settings-icon" type="button" aria-label="Open quick account and device settings">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-2l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.7-1l.3-1.5h3.2l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-          </button>
-        </header>
-
-        <section class="profile-identity" aria-label="Student identity">
-          <div class="profile-compass-avatar" aria-hidden="true">
-            <svg width="48" height="48" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.4" opacity=".55"/><path d="M32 6 38 26 58 32 38 38 32 58 26 38 6 32 26 26 32 6Z" fill="currentColor" opacity=".8"/><path d="m32 18 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Z" fill="#b9fff7"/><circle cx="32" cy="32" r="3.2" fill="#fff"/></svg>
-          </div>
-          <div class="profile-identity-details">
-            <p id="profile-student-name" class="profile-student-name">Student Name</p>
-            <p class="profile-identity-meta">
-              <span><small>Division</small><span id="profile-student-division">-</span></span>
-              <i aria-hidden="true">•</i>
-              <span><small>Roll Number</small><span id="profile-student-roll">-</span></span>
-            </p>
-          </div>
-        </section>
-
-        <section class="profile-stats-card" aria-labelledby="profile-stats-title">
-          <header class="profile-stats-header">
-            <h3 id="profile-stats-title">Your Stats</h3>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V12m5 7V8m5 11V5m5 14V9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-          </header>
-          <div class="profile-stats-grid">
-            <div class="profile-stat"><span>Total Questions</span><strong id="profile-total-questions">0</strong></div>
-            <div class="profile-stat"><span>Notes Viewed</span><strong id="profile-notes-viewed">0</strong></div>
-            <div class="profile-stat"><span>Poll Votes</span><strong id="profile-poll-votes">0</strong></div>
-          </div>
-        </section>
-
-        <section class="profile-settings-card" aria-label="Settings and account">
-          <button id="profile-activity-button" class="profile-menu-row profile-menu-action" type="button">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-            <span class="profile-menu-label">My Activity</span>
-            <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="profile-menu-row">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="profile-menu-label">Notifications</span>
-            <button id="profile-notifications-toggle" class="profile-notification-switch" type="button" role="switch" aria-label="Notifications" aria-checked="true"><i aria-hidden="true"></i></button>
-          </div>
-          <button id="profile-appearance-button" class="profile-menu-row profile-menu-action" type="button">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5C9.6 18.2 8.4 15.4 8.4 12s1.2-6.2 3.6-8.5Z" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            <span class="profile-menu-label">Appearance</span>
-            <span class="profile-mode-indicator">
-              <svg id="profile-mode-dark-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.4A8.6 8.6 0 0 1 8.6 4 8.7 8.7 0 1 0 20 15.4Z" fill="currentColor"/></svg>
-              <svg id="profile-mode-light-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <span id="profile-mode-label">Dark Mode</span>
-            </span>
-            <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button id="profile-about-button" class="profile-menu-row profile-menu-action" type="button">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-1 .9-1.6 1.2-1.6 2.8m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <span class="profile-menu-label">About Northstar</span>
-            <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button id="profile-help-button" class="profile-menu-row profile-menu-action" type="button">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-1 .9-1.6 1.2-1.6 2.8m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <span class="profile-menu-label">Help &amp; Support</span>
-            <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button id="profile-logout-button" class="profile-menu-row profile-menu-action profile-menu-logout" type="button">
-            <span class="profile-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10m5-4 4-4-4-4m4 4H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="profile-menu-label">Logout</span>
-            <svg width="18" height="18" class="profile-menu-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </section>
-        <p id="profile-settings-message" class="profile-settings-message" role="status" aria-live="polite" hidden></p>
-      </section>
-
-      <dialog id="profile-activity-dialog" class="profile-dialog" aria-labelledby="profile-activity-title">
-        <div class="profile-dialog-card">
-          <header class="profile-dialog-header">
-            <h2 id="profile-activity-title">My Activity</h2>
-            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
-          </header>
-          <div id="profile-activity-content" class="profile-dialog-content" aria-live="polite">
-              <p class="profile-dialog-muted">Your recent questions, opened notes, and poll votes will appear here.</p>
-          </div>
-        </div>
-      </dialog>
-      <dialog id="profile-appearance-dialog" class="profile-dialog" aria-labelledby="profile-appearance-title">
-        <div class="profile-dialog-card">
-          <header class="profile-dialog-header">
-            <h2 id="profile-appearance-title">Appearance</h2>
-            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
-          </header>
-          <div class="profile-dialog-content">
-            <p class="profile-dialog-muted">Choose the theme for this device.</p>
-            <p id="profile-theme-status" class="profile-dialog-status">Active theme: Dark Mode</p>
-            <div class="profile-theme-options" role="group" aria-label="Choose appearance">
-              <button id="profile-theme-dark" class="profile-theme-option" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.4A8.6 8.6 0 0 1 8.6 4 8.7 8.7 0 1 0 20 15.4Z" fill="currentColor"/></svg>Dark Mode</button>
-              <button id="profile-theme-light" class="profile-theme-option" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Light Mode</button>
-            </div>
-          </div>
-        </div>
-      </dialog>
-      <dialog id="profile-device-settings-dialog" class="profile-dialog" aria-labelledby="profile-device-settings-title">
-        <div class="profile-dialog-card">
-          <header class="profile-dialog-header">
-            <h2 id="profile-device-settings-title">Quick Account &amp; Device Settings</h2>
-            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
-          </header>
-          <div class="profile-dialog-content">
-            <dl class="profile-device-details">
-              <div><dt>Division</dt><dd id="profile-device-division">-</dd></div>
-              <div><dt>Roll Number</dt><dd id="profile-device-roll">-</dd></div>
-              <div><dt>Device notifications</dt><dd id="profile-device-notification-status">-</dd></div>
-            </dl>
-            <p class="profile-dialog-muted">Clear cached portal files and saved quiz/notice data. Your sign-in and profile preferences will be kept.</p>
-            <button id="profile-clear-cache-button" class="button button-outline profile-cache-refresh" type="button">Clear Local Cache &amp; Refresh</button>
-            <p id="profile-cache-status" class="profile-dialog-status" role="status" aria-live="polite" hidden></p>
-          </div>
-        </div>
-      </dialog>
-      <dialog id="profile-about-dialog" class="profile-dialog" aria-labelledby="profile-about-title">
-        <div class="profile-dialog-card">
-          <header class="profile-dialog-header">
-            <h2 id="profile-about-title">About Northstar</h2>
-            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
-          </header>
-          <div class="profile-dialog-content">
-            <p><strong>Northstar — Class 9 Study Portal</strong></p>
-            <dl class="profile-device-details profile-about-details">
-              <div><dt>App version</dt><dd id="profile-app-version">2.0</dd></div>
-              <div><dt>Key features</dt><dd>Notes, Q&amp;A, Polls, Live Notices &amp; Quizzes</dd></div>
-              <div><dt>Created by</dt><dd>Prince Verma</dd></div>
-            </dl>
-          </div>
-        </div>
-      </dialog>
-      <dialog id="profile-help-dialog" class="profile-dialog" aria-labelledby="profile-help-title">
-        <div class="profile-dialog-card">
-          <header class="profile-dialog-header">
-            <h2 id="profile-help-title">Help &amp; Support</h2>
-            <button class="profile-dialog-close" type="button" data-profile-dialog-close aria-label="Close">×</button>
-          </header>
-          <div class="profile-dialog-content">
-            <div class="profile-help-faqs">
-              <section>
-                <h3>How do Access Codes work?</h3>
-                <p>Enter the code provided by your teacher or portal admin with your division and roll number. Keep your code private.</p>
-              </section>
-              <section>
-                <h3>How do notifications work on mobile or APK?</h3>
-                <p>The profile switch controls notifications on this device. Allow system notifications in your browser or Android app settings for device alerts; in-app notifications remain available in the portal.</p>
-              </section>
-              <section>
-                <h3>How do I view notes or quizzes?</h3>
-                <p>Open Notes to filter or search for a chapter, then choose View PDF. Open Quizzes, select a subject, and tap Start Quiz.</p>
-              </section>
-            </div>
-            <p class="profile-dialog-muted">The report action opens a draft in the class Q&amp;A feed, where posts are visible to classmates. Do not include private information.</p>
-            <button id="profile-report-issue-button" class="button button-outline profile-help-report" type="button">Report an Issue / Contact Admin</button>
-          </div>
-        </div>
-      </dialog>
-
-      <div class="dashboard-panel is-active" data-panel="home">
-        <aside id="portal-notice-banner" class="portal-notice-banner" aria-labelledby="portal-notice-heading" hidden>
-          <div class="portal-notice-heading-row">
-            <div class="portal-notice-heading-copy">
-              <p class="eyebrow">Important notice</p>
-              <h3 id="portal-notice-heading">Portal notices</h3>
-            </div>
-            <span id="portal-notice-count-badge" class="portal-notice-count-badge" hidden></span>
-          </div>
-          <div id="portal-notice-list" class="portal-notice-list" aria-live="polite"></div>
-        </aside>
-        <section class="welcome-panel" aria-label="Public announcement">
-          <div>
-            <p class="eyebrow">Northstar announcement</p>
-            <h2>Study smarter,<br><span>together.</span></h2>
-            <p class="welcome-copy">Browse the latest doubts, discover class notes, and join the conversation with your classmates.</p>
-          </div>
-          <div class="progress-orbit" aria-label="Weekly study progress: 68 percent">
-            <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
-              <circle class="progress-ring-track" cx="50" cy="50" r="45" pathLength="100"></circle>
-              <circle class="progress-ring-value" cx="50" cy="50" r="45" pathLength="100"></circle>
-            </svg>
-            <div class="progress-inner"><strong>68%</strong><span>weekly focus</span></div>
-          </div>
-        </section>
-        <section id="home-coin-wallet" class="coin-home-wallet" aria-label="Northstar Coins" hidden>
-          <div class="coin-home-summary">
-            <span class="coin-home-icon" aria-hidden="true">🪙</span>
-            <div>
-              <p class="eyebrow">Northstar Coins</p>
-              <p class="coin-home-balance"><strong id="home-coin-balance">0</strong> coins</p>
-            </div>
-          </div>
-          <div class="coin-checkin-action">
-            <button id="coin-checkin-button" class="button button-outline" type="button" disabled>Loading coins…</button>
-            <p id="coin-checkin-status" role="status" aria-live="polite">Loading your coin balance.</p>
-          </div>
-        </section>
-        <section class="section-block home-questions-section" aria-labelledby="home-questions-title">
-          <div class="section-heading">
-            <div><p class="eyebrow">Keep learning together</p><h3 id="home-questions-title">Recent class questions</h3></div>
-            <button class="home-questions-link" type="button" data-open-panel="doubts">See all in Q&amp;A <span aria-hidden="true">&#8594;</span></button>
-          </div>
-          <div id="home-questions-feed" class="feed-list" aria-live="polite"></div>
-        </section>
-      </div>
-
-      <div class="dashboard-panel" data-panel="notes">
-        <div class="content-grid">
-          <section class="section-block notes-section" aria-labelledby="notes-title">
-            <div class="section-heading compact-heading">
-              <div><p class="eyebrow">Your Library</p><h3 id="notes-title">Class Notes</h3></div>
-              <div class="notes-heading-actions">
-                <span id="notes-count" class="count-label">0 files</span>
-              </div>
-            </div>
-            <div class="notes-browser">
-              <label class="visually-hidden" for="notes-search">Search notes by title or keyword</label>
-              <div class="notes-search-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <input id="notes-search" class="notes-search" type="search" placeholder="Search notes by title or keyword..." autocomplete="off">
-              </div>
-              <div class="notes-filter-row">
-                <div id="notes-subject-filters" class="notes-subject-filters" role="group" aria-label="Filter notes by subject">
-                  <button class="notes-filter-chip is-active" type="button" data-notes-subject="All" aria-pressed="true">All</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Algebra" aria-pressed="false">Algebra</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Geometry" aria-pressed="false">Geometry</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Science I" aria-pressed="false">Science I</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Science II" aria-pressed="false">Science II</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="English" aria-pressed="false">English</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Hindi" aria-pressed="false">Hindi</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Marathi" aria-pressed="false">Marathi</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="History" aria-pressed="false">History</button>
-                  <button class="notes-filter-chip" type="button" data-notes-subject="Geography" aria-pressed="false">Geography</button>
-                </div>
-                <button id="reset-notes-filters" class="notes-reset-button" type="button" hidden>Reset filters</button>
-              </div>
-            </div>
-            <div class="notes-list">
-            </div>
-            <button class="accordion-toggle accordion-toggle-note" type="button" aria-expanded="false">
-              <span class="accordion-plus">+</span> Upload New Note
-            </button>
-            <form id="upload-notes-form" class="upload-notes-form is-collapsed">
-              <label for="note-title-input">Note title</label>
-              <input id="note-title-input" name="noteTitle" type="text" placeholder="e.g. Algebra essentials" required>
-              <label for="note-category-input">Subject</label>
-              <select id="note-category-input" name="subject" required><option value="">Choose a subject</option></select>
-              <div class="upload-row">
-                <label class="file-input-label" for="note-file-input">PDF file</label>
-                <input id="note-file-input" name="noteFile" type="file" accept=".pdf,application/pdf" required>
-                <button id="upload-notes-button" class="button button-outline" type="submit">Upload</button>
-              </div>
-              <div id="upload-progress-container" class="upload-progress-container" hidden>
-                <progress id="upload-progress" value="0" max="100"></progress>
-                <span id="upload-progress-label">0%</span>
-                <button id="cancel-upload-button" class="button button-outline" type="button">Cancel Upload</button>
-              </div>
-              <p id="upload-message" class="form-message" role="status"></p>
-            </form>
-            <div id="notes-list-container"></div>
-            <p id="notes-empty-state" class="notes-empty-state" role="status" hidden></p>
-          </section>
-
-        </div>
-      </div>
-
-      <div class="dashboard-panel" data-panel="doubts">
-        <section class="section-block ask-section ask-doubt-section" aria-labelledby="ask-title">
-          <button id="ask-doubt-toggle" class="accordion-toggle ask-doubt-toggle" type="button" aria-expanded="false">
-            <span class="accordion-plus" aria-hidden="true">+</span>
-            <span id="ask-title">Ask a Doubt</span>
-            <span class="ask-doubt-hint">Share a question with your class</span>
-          </button>
-          <form id="question-form" class="question-form is-collapsed">
-            <label for="question-subject">Subject</label>
-            <select id="question-subject" required><option value="">Choose a subject</option></select>
-            <label for="question-text">Your question</label>
-            <textarea id="question-text" rows="4" placeholder="What would you like to understand better?" required></textarea>
-            <button id="post-question-button" class="button button-dark button-full" type="submit">Post a New Question <span aria-hidden="true">&#8594;</span></button>
-            <p id="question-message" class="form-message" role="status"></p>
-          </form>
-        </section>
-        <section class="section-block feed-section" aria-labelledby="feed-title">
-          <div class="section-heading">
-            <div><p class="eyebrow">Learn together</p><h3 id="feed-title">Q&amp;A Doubts</h3></div>
-            <span class="live-label"><i></i> Live discussion</span>
-          </div>
-          <div class="feed-tools" aria-label="Filter and search questions">
-            <label class="feed-search" for="question-search"><span aria-hidden="true">&#8981;</span><input id="question-search" type="search" placeholder="Search question text or author..." autocomplete="off"></label>
-            <label class="feed-subject-filter visually-hidden" for="question-subject-filter">Filter by subject
-              <select id="question-subject-filter" aria-label="Filter questions by subject"><option value="All">All subjects</option></select>
-            </label>
-            <label class="unanswered-filter" for="unanswered-only-filter">
-              <input id="unanswered-only-filter" type="checkbox">
-              <span class="switch-track" aria-hidden="true"><span></span></span>
-              <span class="switch-label">Unanswered Only</span>
-            </label>
-            <div id="question-subject-pills" class="subject-filter-pills" role="group" aria-label="Filter questions by subject"></div>
-          </div>
-          <div id="questions-feed" class="feed-list">
-            <article class="question-card" data-subject="Algebra" data-search-text="Mira Patel Algebra How do we know which factorisation method to use for a quadratic expression?" data-reply-count="3">
-              <div class="question-thread-header" hidden><button class="question-thread-back" type="button">&lt; Back</button><strong>Doubt Thread</strong></div>
-              <button class="question-summary" type="button" aria-expanded="false">
-                <span class="feed-avatar blue">M</span>
-                <span class="question-body">
-                  <span class="question-meta"><strong>Mira Patel</strong><span class="question-division-badge">Karma</span><time class="question-time">14 min ago</time></span>
-                  <span class="question-subject-badge">Algebra</span>
-                  <span class="question-preview">How do we know which factorisation method to use for a quadratic expression?</span>
-                  <span class="answer-count">&#128172; 3</span>
-                </span>
-              </button>
-              <div class="question-thread" hidden>
-                <h4 class="replies-heading">Replies</h4>
-              </div>
-            </article>
-            <article class="question-card" data-subject="Science I" data-search-text="Rohan Mehta Science I Can someone explain the difference between an atom and an ion in simple terms?" data-reply-count="5">
-              <div class="question-thread-header" hidden><button class="question-thread-back" type="button">&lt; Back</button><strong>Doubt Thread</strong></div>
-              <button class="question-summary" type="button" aria-expanded="false">
-                <span class="feed-avatar orange">R</span>
-                <span class="question-body">
-                  <span class="question-meta"><strong>Rohan Mehta</strong><span class="question-division-badge">Shraddha</span><time class="question-time">42 min ago</time></span>
-                  <span class="question-subject-badge">Science I</span>
-                  <span class="question-preview">Can someone explain the difference between an atom and an ion in simple terms?</span>
-                  <span class="answer-count">&#128172; 5</span>
-                </span>
-              </button>
-              <div class="question-thread" hidden>
-                <h4 class="replies-heading">Replies</h4>
-              </div>
-            </article>
-          </div>
-          <div id="questions-empty-state" class="questions-empty-state" role="status" hidden>
-            <p>No questions match these filters.</p>
-            <button id="reset-question-filters" class="button button-outline" type="button">Reset Filters</button>
-          </div>
-        </section>
-      </div>
-
-      <div class="dashboard-panel" data-panel="polls">
-        <section class="section-block polls-section" aria-labelledby="polls-title">
-          <div class="section-heading">
-            <div><p class="eyebrow">Quick classroom check-in</p><h3 id="polls-title">Class polls</h3></div>
-            <span class="live-label"><i></i> Live results</span>
-          </div>
-          <button class="accordion-toggle accordion-toggle-poll" type="button" aria-expanded="false">
-            <span class="accordion-plus">+</span> Create New Poll
-          </button>
-          <form id="poll-create-form" class="poll-create-form is-collapsed">
-            <label for="poll-question-input">Create a Poll</label>
-            <input id="poll-question-input" name="question" type="text" placeholder="Ask your classmates..." required maxlength="180">
-            <div id="poll-option-inputs" class="poll-option-inputs"></div>
-            <div class="poll-create-actions">
-              <button id="add-poll-option" class="button button-outline" type="button">Add option</button>
-              <button class="button button-primary" type="submit">Create Poll</button>
-            </div>
-            <p id="poll-create-message" class="form-message" role="status"></p>
-          </form>
-          <div id="polls-list" class="polls-list" aria-live="polite"></div>
-          <div class="poll-prompt" role="note">
-            <span class="poll-prompt-icon" aria-hidden="true">🏆</span>
-            <p>Vote now and see the results instantly!</p>
-          </div>
-        </section>
-      </div>
-      <div class="dashboard-panel" data-panel="quizzes">
-        <section class="section-block quiz-feed-section" aria-labelledby="quizzes-title">
-          <div id="quiz-feed-view">
-            <div class="section-heading quiz-feed-heading">
-              <div>
-                <p class="eyebrow">Practice at your pace</p>
-                <h3 id="quizzes-title">Student Quizzes</h3>
-              </div>
-              <button id="quiz-refresh" class="button button-outline quiz-refresh-button" type="button">Refresh</button>
-            </div>
-            <div id="quiz-subject-filters" class="quiz-subject-filters" role="group" aria-label="Filter quizzes by subject"></div>
-            <p id="quiz-feed-status" class="quiz-feed-status" role="status" aria-live="polite">Loading quizzes...</p>
-            <div id="quiz-list" class="quiz-list"></div>
-          </div>
-
-          <section id="quiz-player-view" class="quiz-player-view" aria-label="Quiz player" hidden>
-            <header class="quiz-player-header">
-              <button id="quiz-exit" class="quiz-back-button" type="button">&larr; Back</button>
-              <div class="quiz-progress-copy">
-                <span id="quiz-progress-label">Question 1 of 1</span>
-                <progress id="quiz-progress" value="0" max="1">0%</progress>
-              </div>
-            </header>
-            <article id="quiz-question-card" class="quiz-question-card"></article>
-            <section id="quiz-explanation" class="quiz-explanation" aria-live="polite" hidden></section>
-            <button id="quiz-next" class="button button-primary quiz-next-button" type="button" hidden>Next Question &rarr;</button>
-          </section>
-
-          <section id="quiz-results-view" class="quiz-results-view" aria-labelledby="quiz-results-title" hidden>
-            <div class="quiz-results-summary">
-              <p class="eyebrow">Quiz complete</p>
-              <h3 id="quiz-results-title">Your Results</h3>
-              <p class="quiz-score-line"><strong id="quiz-score">0 / 0</strong><span id="quiz-percentage">0%</span></p>
-            </div>
-            <section class="quiz-review-section" aria-labelledby="quiz-review-title">
-              <h4 id="quiz-review-title">Review incorrect answers</h4>
-              <ol id="quiz-review-list" class="quiz-review-list"></ol>
-            </section>
-            <p id="quiz-perfect-score" class="quiz-perfect-score" hidden>Perfect score. Excellent work!</p>
-            <div class="quiz-results-actions">
-              <button id="quiz-retake" class="button button-primary" type="button">Retake Quiz</button>
-              <button id="quiz-back-to-feed" class="button button-outline" type="button">Back to Quizzes</button>
-            </div>
-          </section>
-        </section>
-      </div>
-      <div class="dashboard-panel" data-panel="vault">
-        <section class="section-block vault-section" aria-labelledby="vault-title">
-          <div class="section-heading vault-heading">
-            <div>
-              <p class="eyebrow">Curated for your next study session</p>
-              <h3 id="vault-title">Study Vault</h3>
-            </div>
-            <button id="vault-refresh" class="button button-outline" type="button">Refresh</button>
-          </div>
-          <p class="vault-intro">Unlock focused study materials with your Northstar Coins.</p>
-          <div id="vault-subject-filters" class="vault-subject-filters" role="group" aria-label="Filter study materials by subject"></div>
-          <p id="vault-status" class="vault-status" role="status" aria-live="polite">Study Vault materials will appear here.</p>
-          <div id="vault-list" class="vault-list" aria-live="polite"></div>
-        </section>
       </div>
     </div>
-    <footer class="footer">Northstar Study Portal <span>&middot;</span> Built for curious minds</footer>
-  </main>
-  <dialog id="vault-material-dialog" class="vault-viewer-modal" aria-modal="true" aria-labelledby="vault-material-title" aria-describedby="vault-material-description">
-    <div class="vault-viewer-shell">
-      <header class="vault-viewer-header">
-        <div class="vault-viewer-heading">
-          <p id="vault-material-subject" class="eyebrow"></p>
-          <h2 id="vault-material-title"></h2>
-          <p id="vault-material-description"></p>
+
+    <!-- Enable Notifications modal -->
+    <div class="modal-backdrop" id="notification-modal" role="dialog" aria-modal="true" aria-labelledby="notification-modal-title" hidden>
+      <div class="modal-card notification-modal-card">
+        <div class="modal-header-row">
+          <h2 id="notification-modal-title" class="modal-title">Enable Notifications</h2>
+          <button type="button" class="modal-close-static" data-close-modal aria-label="Close notifications dialog">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
         </div>
-        <button id="vault-material-close" class="vault-viewer-close button button-outline" type="button" aria-label="Close material viewer" autofocus>Close</button>
-      </header>
-      <main id="vault-material-content" class="vault-viewer-content" aria-label="Study material">
-        <p id="vault-material-status" class="vault-viewer-status" role="status" aria-live="polite"></p>
-        <div id="vault-material-media" class="vault-viewer-media"></div>
-      </main>
-      <div id="vault-material-watermark" class="vault-viewer-watermark" aria-hidden="true"></div>
+
+        <div class="notification-modal-body">
+          <div class="notification-hero-icon" aria-hidden="true">
+            <svg class="icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.5 7.5-2.5 7.5h17S18 15 18 8.5Z"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/></svg>
+          </div>
+          <h3 class="notification-modal-heading">Stay on top of Class 9</h3>
+          <p class="notification-modal-text">
+            Get timely alerts when new study notes, chapter quizzes, polls, or teacher announcements are posted.
+            You can change this anytime from your browser settings.
+          </p>
+          <p id="notification-modal-status" class="form-status" data-tone="neutral" role="status" hidden></p>
+          <div class="notification-modal-actions">
+            <button type="button" class="btn btn-primary btn-lg btn-block" id="notification-modal-enable">Enable Notifications</button>
+            <button type="button" class="btn btn-quiet btn-block" data-close-modal>Maybe later</button>
+          </div>
+        </div>
+      </div>
     </div>
-  </dialog>
-  <div id="notification-permission-modal" class="notification-permission-modal" role="dialog" aria-modal="true" aria-labelledby="notification-permission-title" aria-describedby="notification-permission-description" tabindex="-1" hidden>
-    <section class="notification-permission-card">
-      <p class="notification-permission-eyebrow">Stay in the know</p>
-      <div class="notification-permission-heading">
-        <div class="notification-permission-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+    <!-- Confirmation dialog -->
+    <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+      <div class="modal-card confirm-modal-card">
+        <h2 id="confirm-modal-title" class="modal-title">Please confirm</h2>
+        <p id="confirm-modal-message" class="confirm-modal-message"></p>
+        <div class="confirm-modal-actions">
+          <button type="button" class="btn btn-outline" data-confirm-cancel>Cancel</button>
+          <button type="button" class="btn btn-primary" data-confirm-accept>Confirm</button>
         </div>
-        <h2 id="notification-permission-title">Enable notifications</h2>
       </div>
-      <p id="notification-permission-description">Get alerts for exam notices, new notes, and replies to your doubts.</p>
-      <div class="notification-permission-actions">
-        <button id="notification-permission-allow" class="notification-permission-allow" type="button">Allow Notifications</button>
-        <button id="notification-permission-later" class="notification-permission-later" type="button">Maybe Later</button>
-      </div>
-    </section>
-  </div>
-  <div id="coin-toast" class="coin-toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="/src/main.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js")
-          .catch((error) => console.error("Unable to register the Northstar service worker.", error));
-      });
-    }
-  </script>
-</body>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

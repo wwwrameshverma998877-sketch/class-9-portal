@@ -1,18 +1,25 @@
 {
-  "name": "Northstar | Class 9 Study Portal",
+  "name": "Northstar Class 9 Study Portal",
   "short_name": "Northstar",
-  "description": "A focused study portal for Class 9 students.",
+  "description": "Northstar Class 9 study portal for Divisions Karma and Shraddha — quizzes, doubts, polls, notes, and the Study Vault.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#172a38",
-  "theme_color": "#172a38",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
   "icons": [
     {
       "src": "/assets/icon.png",
       "sizes": "1024x1024",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
